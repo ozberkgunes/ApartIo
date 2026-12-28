@@ -1,0 +1,76 @@
+/* Giriş ekranı: akşam vakti apartman. Işık (--isik) yalnız lambada, pencerelerde ve ana düğmede kullanılır. */
+:root {
+  color-scheme: dark;
+  --gok-ust: #14233d; --gok-alt: #48658a; --zemin: #17253b;
+  --cephe: #64748f; --golge: #55647e; --silme: #8794ab; --cam: #1d2c47; --dograma: #2b3b57;
+  --isik: #ffd27a; --yazi: #f1f4fa; --soluk: #b9c5d9;
+  --panel: #1b2b46; --alan: #122036; --cizgi: #6a7f9f;
+  --bina: min(88svh, 820px);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--zemin); color: var(--yazi);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+.sahne { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+  column-gap: 48px; padding: 0 clamp(24px, 8vw, 128px) 0 24px;
+  /* Zemin çizgisi binanın tabanıyla aynı hizada: viewBox'ın son 30/520'si kaldırım. */
+  background: linear-gradient(to top, var(--zemin) calc(var(--bina) * 30 / 520), transparent 0),
+              linear-gradient(var(--gok-ust), var(--gok-alt)); }
+.bina { display: block; align-self: end; justify-self: center; height: var(--bina); width: 100%; }
+
+.cephe { fill: var(--cephe); }
+.yan { fill: var(--golge); opacity: .55; }
+.silme, .denizlik { fill: var(--silme); }
+.cati path, .cati rect { fill: #33455f; }
+.cati .canak { stroke: #33455f; stroke-width: 2; }
+.cam { fill: var(--cam); }
+.dograma { fill: none; stroke: var(--dograma); stroke-width: 2.5; }
+.korkuluk { fill: none; stroke: #26354f; stroke-width: 1.8; }
+.esya { fill: #8a5a2b; }
+.esya .perde { fill: #e79b52; opacity: .75; }
+.kapi-kasa { fill: #2b3b57; }
+.kapi-cam { fill: #3c5070; }
+.kapi-kol { stroke: var(--silme); stroke-width: 2; stroke-linecap: round; }
+.armatur { fill: #26354f; }
+.ampul { fill: #fff3cf; }
+.basamak { fill: #4b5a74; }
+
+/* Kapı lambası: sayfa açılınca bir kez titreyip yanar, yanık kalır. */
+.lamba { animation: lamba-yan .7s .35s linear both; }
+@keyframes lamba-yan { 0%, 18%, 34% { opacity: 0; } 10%, 26% { opacity: .7; } 60%, 100% { opacity: 1; } }
+
+/* Katlar: giriş onaylanınca zeminden çatıya. Süreler login.js'teki YANMA_SURESI ile uyumlu olmalı. */
+.isikli { opacity: 0; }
+.yandi .isikli { opacity: 1; transition: opacity .22s ease-out calc(var(--kat) * 190ms + var(--sira) * 55ms); }
+
+.giris-alani { align-self: center; padding: 32px 0; }
+.giris { display: flex; flex-direction: column; padding: 32px 28px; background: var(--panel); border-radius: 12px; }
+.giris h1 { margin: 0; font-size: 32px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
+.giris .alt { margin: 4px 0 24px; color: var(--soluk); }
+.giris label { margin-bottom: 6px; font-size: 14px; font-weight: 500; }
+.giris input { width: 100%; margin-bottom: 18px; padding: 11px 12px; font: inherit; color: var(--yazi);
+  background: var(--alan); border: 1px solid var(--cizgi); border-radius: 8px; }
+.giris input:-webkit-autofill { -webkit-text-fill-color: var(--yazi); box-shadow: 0 0 0 99px var(--alan) inset; }
+.giris button { margin-top: 6px; padding: 12px 16px; font: inherit; font-weight: 650; color: #2a1d05;
+  background: var(--isik); border: 0; border-radius: 8px; cursor: pointer; }
+.giris button:hover { background: #ffdf9e; }
+.giris button:active { background: #f3c162; }
+.giris button:disabled { cursor: default; opacity: .75; }
+.yandi .giris button:disabled { opacity: 1; }
+.giris :focus-visible { outline: 2px solid var(--isik); outline-offset: 2px; }
+.uyari { margin: 0 0 18px; padding: 10px 12px; border-radius: 8px; background: #4a2230; color: #ffd5d8; }
+.uyari[hidden] { display: none; }
+
+@media (max-width: 760px) {
+  :root { --bina: clamp(210px, 42svh, 380px); }
+  .sahne { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; padding: 0;
+    background: linear-gradient(var(--gok-ust), var(--gok-alt)) top / 100% calc(20px + var(--bina) * 490 / 520) no-repeat var(--zemin); }
+  .bina { margin-top: 20px; }
+  .giris-alani { align-self: start; width: 100%; max-width: 440px; margin: 0 auto; padding: 0 20px 24px; }
+  .giris { padding: 12px 0 0; background: none; }
+  .giris .alt { margin-bottom: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lamba { animation: none; }
+  .yandi .isikli { transition: none; }
+}
