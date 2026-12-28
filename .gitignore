@@ -6,4 +6,4 @@ uploads/
 .env.prod
 .pytest_cache/
 .DS_Store
-*.db
+
