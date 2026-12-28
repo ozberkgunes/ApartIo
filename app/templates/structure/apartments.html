@@ -4,9 +4,72 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h4 class="mb-0">Daireler</h4>
   {% if user.role in ('site_manager', 'building_manager') %}
+  <div class="d-flex gap-2">
+    <button class="btn btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#bulkApartments">
+      Toplu Daire Oluştur
+    </button>
     <a href="/apartments/new" class="btn btn-primary">Yeni Daire</a>
+  </div>
   {% endif %}
 </div>
+
+{% if user.role in ('site_manager', 'building_manager') %}
+<div class="collapse mb-3" id="bulkApartments">
+  <div class="card"><div class="card-body">
+    <h6 class="card-title">Toplu Daire Oluştur</h6>
+    <p class="text-muted small mb-2">
+      Seçilen bloğa ardışık numaralı daireleri tek seferde açar. "Kat başına daire"
+      verilirse numaralar başlangıç katından itibaren katlara bölünür (ör. başlangıç
+      no 1, kat başına 4 → 1–4 → 1. kat, 5–8 → 2. kat); boş bırakılırsa hepsi
+      başlangıç katına yazılır. Blokta zaten var olan numaralar atlanır.
+    </p>
+    <form method="post" action="/apartments/bulk" class="row g-2 align-items-end"
+          onsubmit="return confirm('Seçilen bloğa daireler topluca oluşturulacak. Devam edilsin mi?')">
+      <div class="col-md-3">
+        <label class="form-label">Blok</label>
+        {% if user.role == 'site_manager' %}
+        <select class="form-select" name="block_id" required>
+          {% for b in blocks %}
+          <option value="{{ b.id }}">{{ b.full_name }}</option>
+          {% endfor %}
+        </select>
+        {% else %}
+        <input type="hidden" name="block_id" value="{{ user.block_id }}">
+        <input type="text" class="form-control" value="{{ user.block.full_name if user.block }}" disabled>
+        {% endif %}
+      </div>
+      <div class="col-md-1">
+        <label class="form-label">Başlangıç No</label>
+        <input type="number" class="form-control" name="start_number" value="1" min="1" required>
+      </div>
+      <div class="col-md-1">
+        <label class="form-label">Adet</label>
+        <input type="number" class="form-control" name="count" min="1" max="200" required>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Kat başına daire</label>
+        <input type="number" class="form-control" name="per_floor" min="1" placeholder="boş = tek kat">
+      </div>
+      <div class="col-md-1">
+        <label class="form-label">Başlangıç katı</label>
+        <input type="number" class="form-control" name="start_floor" value="1">
+      </div>
+      <div class="col-md-1">
+        <label class="form-label">Tip</label>
+        <input type="text" class="form-control" name="unit_type" placeholder="2+1">
+      </div>
+      <div class="col-md-1">
+        <label class="form-label">m²</label>
+        <input type="text" class="form-control" name="area_m2" placeholder="ops.">
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-warning w-100">Oluştur</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+{% endif %}
+
 <div class="card"><div class="card-body">
   <table class="table table-hover align-middle data-table">
     <thead>

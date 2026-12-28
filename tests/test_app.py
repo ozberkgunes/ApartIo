@@ -1015,3 +1015,122 @@ def test_reminders_grouped_per_user(db_session, seed_data):
     overdue_notes = [n for n in notes if "vadesi geçti" in n.title]
     assert len(overdue_notes) == 1
     assert "2 borcunuzun" in overdue_notes[0].body
+
+
+# ---------- Toplu daire oluşturma ----------
+
+def test_bulk_apartments_floors_and_duplicates(client, db_session, seed_data):
+    d = seed_data
+    client.post("/login", data={"email": "admin@test", "password": "test1234"})
+
+    # A blokta 1 ve 2 numaralı daireler zaten var (seed) → atlanmalı
+    response = client.post("/apartments/bulk", data={
+        "block_id": d["block_a"].id, "start_number": 1, "count": 8,
+        "per_floor": "4", "start_floor": 1, "unit_type": "2+1", "area_m2": "95,5",
+    }, follow_redirects=False)
+    assert response.status_code == 303
+    assert "6%20daire" in response.headers["location"].replace(" ", "%20")
+
+    apartments = db_session.query(models.Apartment).filter_by(block_id=d["block_a"].id).all()
+    assert len(apartments) == 8  # 2 mevcut + 6 yeni
+    by_number = {a.number: a for a in apartments}
+    # Kat, numaradan türetilir: 1-4 → kat 1, 5-8 → kat 2
+    assert by_number["3"].floor_no == 1 and by_number["4"].floor_no == 1
+    assert by_number["5"].floor_no == 2 and by_number["8"].floor_no == 2
+    assert by_number["3"].unit_type == "2+1"
+    assert by_number["3"].area_m2 == 95.5
+    # Mevcut daireler değişmedi
+    assert by_number["1"].unit_type is None
+
+
+def test_bulk_apartments_single_floor_when_per_floor_empty(client, db_session, seed_data):
+    d = seed_data
+    client.post("/login", data={"email": "admin@test", "password": "test1234"})
+    client.post("/apartments/bulk", data={
+        "block_id": d["block_b"].id, "start_number": 10, "count": 3,
+        "per_floor": "", "start_floor": 5,
+    })
+    numbers = {
+        a.number: a.floor_no
+        for a in db_session.query(models.Apartment).filter_by(block_id=d["block_b"].id)
+        if int(a.number) >= 10
+    }
+    assert numbers == {"10": 5, "11": 5, "12": 5}
+
+
+def test_bulk_apartments_building_manager_own_block_only(client, db_session, seed_data):
+    d = seed_data
+    client.post("/login", data={"email": "manager@test", "password": "test1234"})
+    response = client.post("/apartments/bulk", data={
+        "block_id": d["block_b"].id, "start_number": 1, "count": 5,
+    })
+    assert response.status_code == 403
+
+    # Sakin hiç kullanamaz
+    client.get("/logout")
+    client.post("/login", data={"email": "resident@test", "password": "test1234"})
+    assert client.post("/apartments/bulk", data={
+        "block_id": d["block_a"].id, "start_number": 1, "count": 5,
+    }).status_code == 403
+
+
+def test_bulk_apartments_count_validation(client, seed_data):
+    d = seed_data
+    client.post("/login", data={"email": "admin@test", "password": "test1234"})
+    assert client.post("/apartments/bulk", data={
+        "block_id": d["block_a"].id, "start_number": 1, "count": 0,
+    }).status_code == 400
+    assert client.post("/apartments/bulk", data={
+        "block_id": d["block_a"].id, "start_number": 1, "count": 201,
+    }).status_code == 400
+
+
+# ---------- Yöneticinin sakin yan rolü (malik/kiracı yönetici) ----------
+
+def test_manager_sees_own_apartment_outside_block(db_session, seed_data):
+    d = seed_data
+    b_flat = d["apartments"][2]  # B blok — A blok yöneticisinin kapsamı dışında
+    db_session.add(models.Occupancy(apartment_id=b_flat.id, user_id=d["manager"].id,
+                                    type=models.OCC_OWNER, start_date=date(2026, 1, 1)))
+    db_session.commit()
+
+    # Kapsam: kendi bloğu (2 daire) + başka bloktaki kendi dairesi
+    apartments = scoping.scoped_apartments(db_session, d["manager"])
+    assert {a.id for a in apartments} == {d["apartments"][0].id, d["apartments"][1].id, b_flat.id}
+    assert scoping.can_access_apartment(db_session, d["manager"], b_flat)
+    # Başka bloktaki BAŞKA daireye hâlâ erişemez
+    assert not scoping.can_access_apartment(db_session, d["manager"], d["apartments"][3])
+
+
+def test_manager_occupancy_statement_and_dashboard(client, db_session, seed_data):
+    d = seed_data
+    b_flat = d["apartments"][2]
+    db_session.add(models.Occupancy(apartment_id=b_flat.id, user_id=d["manager"].id,
+                                    type=models.OCC_TENANT, start_date=date(2026, 1, 1)))
+    db_session.add(models.Debt(apartment_id=b_flat.id, description="Haziran aidatı",
+                               amount=Decimal("750.00"), due_date=date(2026, 6, 10),
+                               category=models.DEBT_CAT_AIDAT))
+    db_session.commit()
+
+    client.post("/login", data={"email": "manager@test", "password": "test1234"})
+    # Kendi dairesinin ekstresine (B blokta olsa da) erişir
+    assert client.get(f"/apartments/{b_flat.id}/statement").status_code == 200
+    # Dashboard'da "Dairem" kartı ve borcu görünür
+    page = client.get("/").text
+    assert "Dairem — Borçlarım" in page and "Haziran aidatı" in page
+
+
+def test_manager_can_be_assigned_as_occupant(client, db_session, seed_data):
+    d = seed_data
+    client.post("/login", data={"email": "admin@test", "password": "test1234"})
+    # Site yöneticisi, apartman yöneticisini bir daireye malik olarak atar
+    response = client.post("/residents/add", data={
+        "apartment_id": d["apartments"][1].id, "user_id": d["manager"].id,
+        "occ_type": "owner", "start_date": "2026-07-01",
+    }, follow_redirects=False)
+    assert response.status_code == 303
+    occ = db_session.query(models.Occupancy).filter_by(user_id=d["manager"].id).one()
+    assert occ.type == models.OCC_OWNER
+    # Seçim listesi yöneticileri rol etiketiyle içerir
+    page = client.get("/residents").text
+    assert "Yönetici A — Apartman Yöneticisi" in page

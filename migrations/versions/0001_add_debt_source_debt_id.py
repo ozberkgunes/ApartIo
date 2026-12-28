@@ -22,14 +22,12 @@ def upgrade() -> None:
             return
         if any(col["name"] == "source_debt_id" for col in inspector.get_columns("debts")):
             return
-    with op.batch_alter_table("debts") as batch_op:
-        batch_op.add_column(sa.Column("source_debt_id", sa.Integer(), nullable=True))
-        batch_op.create_foreign_key(
-            "fk_debts_source_debt_id", "debts", ["source_debt_id"], ["id"]
-        )
+    op.add_column("debts", sa.Column("source_debt_id", sa.Integer(), nullable=True))
+    op.create_foreign_key(
+        "fk_debts_source_debt_id", "debts", "debts", ["source_debt_id"], ["id"]
+    )
 
 
 def downgrade() -> None:
-    with op.batch_alter_table("debts") as batch_op:
-        batch_op.drop_constraint("fk_debts_source_debt_id", type_="foreignkey")
-        batch_op.drop_column("source_debt_id")
+    op.drop_constraint("fk_debts_source_debt_id", "debts", type_="foreignkey")
+    op.drop_column("debts", "source_debt_id")

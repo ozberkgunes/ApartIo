@@ -1,5 +1,29 @@
 import os
 
+from sqlalchemy.engine import make_url
+
+# Testler yalnız PostgreSQL'de koşar:
+#   APARTIO_TEST_DATABASE_URL="postgresql+psycopg://pgtest:...@host:port/testdb"
+# Emniyet: veritabanı adı "test" ile başlamalı ya da "_test" ile bitmelidir —
+# testler her seferinde tüm tabloları silip yeniden kurar, üretim veritabanına
+# (apartio) yanlışlıkla bağlanmak veriyi yok eder.
+TEST_DATABASE_URL = os.environ.get("APARTIO_TEST_DATABASE_URL", "")
+if not TEST_DATABASE_URL:
+    raise RuntimeError(
+        "APARTIO_TEST_DATABASE_URL tanımlı değil — testler PostgreSQL ister. Örnek:\n"
+        '  APARTIO_TEST_DATABASE_URL="postgresql+psycopg://pgtest:pgtest123'
+        '@127.0.0.1:15432/testdb" pytest'
+    )
+_db_name = make_url(TEST_DATABASE_URL).database or ""
+if not (_db_name.startswith("test") or _db_name.endswith("_test")):
+    raise RuntimeError(
+        "APARTIO_TEST_DATABASE_URL veritabanı adı 'test' ile başlamalı veya "
+        f"'_test' ile bitmeli (verilen: {_db_name!r}) — üretim veritabanı koruması."
+    )
+
+# app.config env'den okur ve DATABASE_URL yoksa patlar; uygulama engine'i de
+# test veritabanına baksın diye app modülleri import edilmeden önce ayarlanır.
+os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 # Testler uygulamayı TestClient ile açar; hatırlatma zamanlayıcısı gerçek
 # veritabanına yazmasın diye app modülleri import edilmeden kapatılır.
 os.environ.setdefault("APARTIO_REMINDERS", "0")
@@ -10,49 +34,24 @@ from decimal import Decimal
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
-from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
 
 from app import models
 from app.auth import hash_password
 from app.database import Base, get_db
 from app.main import app
 
-# Varsayılan: in-memory SQLite (hızlı). Gerçek PostgreSQL'de koşmak için:
-#   APARTIO_TEST_DATABASE_URL="postgresql+psycopg://pgtest:...@host:port/testdb"
-# Emniyet: PostgreSQL URL'inin veritabanı adı "test" ile başlamalı ya da "_test"
-# ile bitmelidir — testler her seferinde tüm tabloları silip yeniden kurar,
-# üretim veritabanına (apartio) yanlışlıkla bağlanmak veriyi yok eder.
-TEST_DATABASE_URL = os.environ.get("APARTIO_TEST_DATABASE_URL", "")
-
-
-def _make_test_engine():
-    if not TEST_DATABASE_URL:
-        return create_engine(
-            "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
-        )
-    db_name = make_url(TEST_DATABASE_URL).database or ""
-    if not (db_name.startswith("test") or db_name.endswith("_test")):
-        raise RuntimeError(
-            "APARTIO_TEST_DATABASE_URL veritabanı adı 'test' ile başlamalı veya "
-            f"'_test' ile bitmeli (verilen: {db_name!r}) — üretim veritabanı koruması."
-        )
-    return create_engine(TEST_DATABASE_URL)
-
 
 @pytest.fixture()
 def db_session():
-    engine = _make_test_engine()
-    if TEST_DATABASE_URL:
-        Base.metadata.drop_all(bind=engine)
+    engine = create_engine(TEST_DATABASE_URL)
+    Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
     TestSession = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
     session = TestSession()
     yield session
     session.close()
-    if TEST_DATABASE_URL:
-        engine.dispose()
+    engine.dispose()
 
 
 @pytest.fixture()

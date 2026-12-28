@@ -44,8 +44,9 @@ def main() -> None:
     except ImportError:
         sys.exit("openpyxl gerekli: .venv/bin/pip install -r requirements.txt")
 
+    excel_path = sys.argv[1] if len(sys.argv) > 1 else EXCEL_PATH
     Base.metadata.create_all(bind=engine)
-    wb = load_workbook(EXCEL_PATH, data_only=True)
+    wb = load_workbook(excel_path, data_only=True)
     db = SessionLocal()
     stats = {"apartment": 0, "user": 0, "occupancy": 0, "debt": 0, "payment": 0, "dues": 0}
 

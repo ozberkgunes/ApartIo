@@ -30,13 +30,25 @@ from .models import (
 )
 
 
+def _own_occupancy_apartment_ids(user: User):
+    """Kullanıcının (rolü ne olursa olsun) aktif malik/kiracı olduğu daireler."""
+    return select(Occupancy.apartment_id).where(
+        Occupancy.user_id == user.id, Occupancy.end_date.is_(None)
+    )
+
+
 def _apartment_filter(q, user: User):
     if user.role == ROLE_BUILDING_MANAGER:
-        return q.where(Apartment.block_id == user.block_id)
-    if user.role == ROLE_RESIDENT:
-        return q.join(Occupancy, Occupancy.apartment_id == Apartment.id).where(
-            Occupancy.user_id == user.id, Occupancy.end_date.is_(None)
+        # Yöneticiler aynı zamanda sakin olabilir: kendi bloğuna ek olarak
+        # (başka blokta da olsa) oturduğu/sahibi olduğu daireleri görür.
+        return q.where(
+            or_(
+                Apartment.block_id == user.block_id,
+                Apartment.id.in_(_own_occupancy_apartment_ids(user)),
+            )
         )
+    if user.role == ROLE_RESIDENT:
+        return q.where(Apartment.id.in_(_own_occupancy_apartment_ids(user)))
     return q
 
 
@@ -50,8 +62,9 @@ def scoped_apartments(db: Session, user: User) -> list[Apartment]:
 def can_access_apartment(db: Session, user: User, apartment: Apartment) -> bool:
     if user.role == ROLE_SITE_MANAGER:
         return True
-    if user.role == ROLE_BUILDING_MANAGER:
-        return apartment.block_id == user.block_id
+    if user.role == ROLE_BUILDING_MANAGER and apartment.block_id == user.block_id:
+        return True
+    # Rolden bağımsız: kişi dairede aktif malik/kiracıysa erişebilir
     return any(o.user_id == user.id for o in apartment.active_occupancies)
 
 

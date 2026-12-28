@@ -132,9 +132,72 @@ def list_apartments(
     db: Session = Depends(get_db),
 ):
     apartments = scoping.scoped_apartments(db, user)
+    blocks = scoping.scoped_blocks(db, user) if user.role in models.MANAGER_ROLES else []
     return templates.TemplateResponse(
-        request, "structure/apartments.html", {"user": user, "apartments": apartments}
+        request,
+        "structure/apartments.html",
+        {"user": user, "apartments": apartments, "blocks": blocks},
     )
+
+
+@router.post("/apartments/bulk")
+def bulk_create_apartments(
+    block_id: int = Form(...),
+    start_number: int = Form(1),
+    count: int = Form(...),
+    per_floor: str = Form(""),
+    start_floor: int = Form(1),
+    unit_type: str = Form(""),
+    area_m2: str = Form(""),
+    user: models.User = Depends(require_role(ROLE_SITE_MANAGER, ROLE_BUILDING_MANAGER)),
+    db: Session = Depends(get_db),
+):
+    """Bloğa ardışık numaralı daireleri topluca açar.
+
+    Kat, daire numarasından türetilir: kat başına daire verilirse numara
+    sırasıyla start_floor'dan itibaren katlara bölünür; verilmezse tüm
+    daireler start_floor'a yazılır. Blokta zaten var olan numaralar atlanır.
+    """
+    if user.role == ROLE_BUILDING_MANAGER and block_id != user.block_id:
+        raise HTTPException(403, "Sadece kendi bloğunuza daire ekleyebilirsiniz.")
+    block = db.get(models.Block, block_id)
+    if block is None:
+        raise HTTPException(404, "Blok bulunamadı")
+    if not 1 <= count <= 200:
+        raise HTTPException(400, "Adet 1 ile 200 arasında olmalı")
+    if start_number < 1:
+        raise HTTPException(400, "Başlangıç numarası 1'den küçük olamaz")
+    per_floor_val = None
+    if per_floor.strip():
+        if not per_floor.strip().isdigit() or int(per_floor) < 1:
+            raise HTTPException(400, "Kat başına daire sayısı geçersiz")
+        per_floor_val = int(per_floor)
+    area = float(area_m2.replace(",", ".")) if area_m2.strip() else None
+
+    existing = {a.number for a in block.apartments}
+    created = skipped = 0
+    for i in range(count):
+        number = str(start_number + i)
+        floor = start_floor + (i // per_floor_val if per_floor_val else 0)
+        if number in existing:
+            skipped += 1
+            continue
+        db.add(
+            models.Apartment(
+                block_id=block_id,
+                floor_no=floor,
+                number=number,
+                area_m2=area,
+                unit_type=unit_type.strip() or None,
+            )
+        )
+        created += 1
+    db.commit()
+    msg = f"{created} daire oluşturuldu"
+    if skipped:
+        msg += f" ({skipped} numara blokta zaten vardı, atlandı)"
+    param = "err" if created == 0 else "msg"
+    return RedirectResponse(f"/apartments?{param}={msg}", status_code=303)
 
 
 @router.get("/apartments/new")
@@ -234,9 +297,10 @@ def apartment_detail(
         raise HTTPException(404, "Daire bulunamadı")
     if not scoping.can_access_apartment(db, user, apartment):
         raise HTTPException(403, "Bu daireye erişim yetkiniz yok.")
+    # Yöneticiler de dairede malik/kiracı olabilir — tüm aktif kullanıcılar seçilebilir
     residents = db.scalars(
         select(models.User)
-        .where(models.User.role == models.ROLE_RESIDENT, models.User.is_active.is_(True))
+        .where(models.User.is_active.is_(True))
         .order_by(models.User.full_name)
     ).all()
     return templates.TemplateResponse(

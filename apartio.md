@@ -18,15 +18,19 @@ Kapsam kuralları tek merkezden (`app/scoping.py`) uygulanır; her liste/detay s
 ## 2. Teknoloji Yığını
 
 - **Backend:** Python, FastAPI
-- **Veritabanı:** SQLAlchemy 2.0 ORM — geliştirmede SQLite (`apartio.db`), üretimde `DATABASE_URL` ortam değişkeni ile PostgreSQL
+- **Veritabanı:** SQLAlchemy 2.0 ORM — **yalnız PostgreSQL** (`psycopg`); bağlantı her ortamda `DATABASE_URL` ortam değişkeninden gelir, varsayılan/fallback yoktur
 - **Frontend:** Sunucu taraflı Jinja2 şablonları + Bootstrap 5.3 + Chart.js 4 + DataTables 2 (CDN; ayrı Node/React projesi yok — `planned-actual-trip-analysis` projesiyle aynı yaklaşım)
 - **Kimlik doğrulama:** bcrypt parola hash + `itsdangerous` imzalı oturum cookie'si (7 gün)
-- **Test:** pytest + FastAPI TestClient (54 test; `APARTIO_TEST_DATABASE_URL` ile gerçek PostgreSQL'de koşulabilir)
+- **Test:** pytest + FastAPI TestClient (61 test; `APARTIO_TEST_DATABASE_URL` **zorunlu** — testler gerçek PostgreSQL'de koşar)
 - **Şema değişiklikleri:** Alembic (`migrations/`) — dağıtımda `alembic upgrade head`
 
 ### Çalıştırma
 
+Önce PostgreSQL bağlantısı — `DATABASE_URL` set edilmeden hiçbir script çalışmaz
+(sunucuda `set -a && source .env.prod && set +a`, yerelde kendi PG'in):
+
 ```bash
+export DATABASE_URL="postgresql+psycopg://apartio:PAROLA@127.0.0.1/apartio"
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python seed.py         # demo verisi (bir kez)
@@ -35,12 +39,13 @@ python3 -m venv .venv
 .venv/bin/python -m pytest tests/ -q
 ```
 
-### Dağıtım (Render) — 09.07.2026
+### Dağıtım (Render) — 09.07.2026 (geçersiz, tarihsel kayıt)
 
 - `run.py` ortama duyarlı: lokalde `127.0.0.1:8010` + hot-reload; Render'da (`RENDER` env değişkeni set) `0.0.0.0:$PORT`, reload kapalı. `PORT`'u Render kendisi atar, elle tanımlanmaz.
 - Önerilen start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-- `apartio.db` repoya commit'li (gitignore'dan çıkarıldı) — deploy sonrası gerçek veriyle açılır.
-- **Kısıt:** Render diski geçicidir; canlıda girilen veri her deploy/yeniden başlatmada git'teki kopyaya döner. Çare: dashboard'daki Veri Yedekleme kartı (aşağıda) ile indir/geri yükle; kalıcı çözüm için persistent disk veya PostgreSQL (`DATABASE_URL`).
+- ~~`apartio.db` repoya commit'li~~ — 06.08.2026'da PostgreSQL-only geçişte git takibinden çıkarıldı, `*.db` gitignore'da.
+- ~~SQLite tabanlı Veri Yedekleme kartı~~ — kaldırıldı; yedekleme artık `pg_dump` (bkz. DEPLOY.md §13).
+- Güncel dağıtım Linux VPS + PostgreSQL'dir: [deploy/DEPLOY.md](deploy/DEPLOY.md).
 
 Kullanıcılar (parola hepsi için `demo1234`): `admin@apart.io` (site yöneticisi) + Excel'den aktarılan kat malikleri `ad.soyad@troaspark.local` (rol: sakin).
 
@@ -147,13 +152,21 @@ ApartIo/
 | Doğalgaz abonelik takibi | `/gas-subscriptions` — daire bazlı abone/değil/bilinmiyor (Excel'den 42/22/56), KPI + filtre + tek tıkla güncelleme; `Apartment.gas_subscribed` |
 | Veri temizliği | Gül Sitesi demo verisi silindi (admin korundu); test amaçlı kesilen 56 avans borcu + bildirimleri kaldırıldı; curl kaynaklı bozuk Türkçe karakterli 60 kayıt onarıldı |
 
+### ✅ Eklentiler — 06.08.2026
+
+| İş | Uygulama |
+|---|---|
+| PostgreSQL-only | SQLite kodun tamamından çıkarıldı. `config.py`: `DATABASE_URL` **zorunlu**, yoksa/PostgreSQL değilse import anında `RuntimeError` — env yüklenmeden çalıştırılan script'in sessizce SQLite'a düşüp veriyi yanlış yere yazması tuzağı kapandı (`create_admin.py` bu yüzden kullanıcıyı PG'ye değil dosyaya yazmıştı). `database.py`: `check_same_thread` gitti, `pool_pre_ping=True` geldi. **Kaldırılan özellik:** dashboard'daki Veri Yedekleme kartı + `GET /reports/export-db` + `POST /reports/import-db` (tamamı `sqlite3` modülüne dayalıydı, PG'de zaten 404/400 dönüyordu) — yerine `pg_dump`/`pg_restore` (DEPLOY.md §13). `migrations/env.py`'den `render_as_batch`, `0001`'den `batch_alter_table` çıktı. `tests/conftest.py`: in-memory SQLite yedeği yok, `APARTIO_TEST_DATABASE_URL` zorunlu (test-DB adı kilidi duruyor). `apartio.db` git takibinden çıkarıldı, `*.db` gitignore'da |
+
 ### ✅ Eklentiler — 17.07.2026
 
 | İş | Uygulama |
 |---|---|
 | Daire hesap ekstresi — İş #55 | `GET /apartments/{id}/statement` — tahakkuk (vade tarihiyle) ve tahsilat (ödeme tarihiyle) satırları kronolojik, yürüyen bakiye; tarih aralığı filtresi aralık öncesini **Devir** satırına toplar; toplam tahakkuk/tahsilat/kapanış. Erişim `can_access_apartment` (sakin kendi dairesi). Yazdırılabilir: `window.print()` + `d-print-none` (navbar/filtre/butonlar çıktıya girmez). Bağlantılar: daire detayı + sakin dashboard'u. İş kuralı `finance.apartment_statement` |
 | Otomatik borç hatırlatma — İş #56 | Lifespan'da asyncio zamanlayıcı (6 saatte bir; `APARTIO_REMINDERS=0` ile kapanır). Kurallar: vadeye ≤3 gün → `upcoming` (borç başına bir kez); vadesi geçmiş → `overdue-N` (N=tamamlanmış gecikme ayı, her ay bir hatırlatma — gecikme tazminatı ritmiyle uyumlu). Kayıt: `DebtReminder` tablosu + `uq_debt_reminders_debt_period` teklik kısıtı → 2 uvicorn worker'da bile mükerrer bildirim imkânsız. Kullanıcı başına tür bazında tek toplu bildirim; muhatap `responsible_user_id` (malik borçları malike). Migration `0002`. Servis `services/reminders.py` |
-| Testler PostgreSQL'de | `conftest.py` — `APARTIO_TEST_DATABASE_URL` env ile test motoru gerçek PostgreSQL'e bağlanır (her test drop/create); güvenlik kilidi: PG veritabanı adı `_test` ile bitmek zorunda. Süit sunucuda `apartio_test` veritabanında koşuldu: 54/54 ✅; migration provası (eski şema → `upgrade head`) PostgreSQL'de doğrulandı |
+| Testler PostgreSQL'de | `conftest.py` — `APARTIO_TEST_DATABASE_URL` env ile test motoru gerçek PostgreSQL'e bağlanır (her test drop/create); güvenlik kilidi: PG veritabanı adı `test` ile başlamalı/`_test` ile bitmeli. Süit sunucuda koşuldu: ✅; migration provası (eski şema → `upgrade head`) PostgreSQL'de doğrulandı. Kalıcı düzen: sunucuda `pgtest` kullanıcısı yalnız `testdb`'ye yetkili |
+| Toplu daire oluşturma | `POST /apartments/bulk` + Daireler sayfasında açılır kart — blok, başlangıç no, adet (≤200), kat başına daire (numaradan otomatik kat türetme), opsiyonel tip/m²; blokta var olan numaralar atlanır; blok yöneticisi kendi bloğuyla sınırlı |
+| Yöneticiye sakin yan rolü | Yöneticiler de dairede malik/kiracı olabilir: kişi seçim listeleri tüm aktif kullanıcıları rol etiketiyle sunar; kapsam kuralı genişletildi — kullanıcı rolü ne olursa olsun aktif oturduğu daireye erişir (blok yöneticisi başka bloktaki kendi dairesini de görür); yönetici dashboard'ına "Dairem — Borçlarım" kartı (borçlar + ekstre linki) |
 
 ### ✅ Eklentiler — 16.07.2026
 
@@ -174,7 +187,7 @@ ApartIo/
 | Raporlar | **Son Gelirler** kartı — seçili tarih aralığındaki son 10 tahsilat (Tarih, Daire, Borç linki, Tutar, Yöntem) |
 | Malik/Kiracı sayfası | **Tümü / Malik / Kiracı** tip filtresi (`?occ_type=`) + **isim arama** (`?q=`); birlikte kullanılabilir |
 
-### Test Kapsamı (54 test — tümü geçiyor; SQLite + gerçek PostgreSQL'de doğrulandı)
+### Test Kapsamı (61 test — gerçek PostgreSQL'de koşar; `APARTIO_TEST_DATABASE_URL` zorunlu)
 
 - Parola hash/doğrulama
 - Daire kapsam filtreleri (3 rol) ve `can_access_apartment`
@@ -192,6 +205,8 @@ ApartIo/
 - Gecikme tazminatı: tam ay hesabı, ay sonu gün kısıtlaması (31 Oca → 28 Şub), kısmi ödemenin matrahı düşürmesi, tazminata tazminat işlememesi, mükerrer tahakkuk engeli (zaman geçince yalnız fark), rol/kapsam 403'leri, toplu tahakkuk
 - Hesap ekstresi: satır sırası + yürüyen bakiye, tarih filtresinde devir bakiyesi, sakin/yönetici erişim kuralları (403'ler)
 - Otomatik hatırlatma: upcoming penceresi (≤3 gün), overdue ay anahtarları, dönem başına tek gönderim (dedupe), ödenmiş/uzak vadeli borç elenir, malik borcu malike, kullanıcı başına tek toplu bildirim
+- Toplu daire oluşturma: kat türetme (kat başına daire), mevcut numaraların atlanması, blok yöneticisi kısıtı + sakin 403, adet sınırları (400)
+- Yönetici yan rolü: başka bloktaki kendi dairesi kapsamda, başkasının dairesi değil; ekstre erişimi + dashboard "Dairem" kartı; yöneticinin malik olarak atanabilmesi ve rol etiketli seçim listesi
 
 ## 5. Yapılacaklar
 

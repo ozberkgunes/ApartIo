@@ -369,8 +369,24 @@ def manager_dashboard(db: Session, user: models.User) -> dict:
         if proposal:
             surcharge_proposals.append({"site": site, **proposal})
 
+    # Yönetici aynı zamanda sakinse (malik/kiracı) kendi dairesi ve borçları
+    own_occupancies = list(
+        db.scalars(
+            select(models.Occupancy).where(
+                models.Occupancy.user_id == user.id,
+                models.Occupancy.end_date.is_(None),
+            )
+        )
+    )
+    my_apartments = [o.apartment for o in own_occupancies]
+    my_debts = [d for a in my_apartments for d in a.debts if d.status != DEBT_PAID]
+    my_open_total = sum((d.remaining for d in my_debts), Decimal("0"))
+
     return {
         "surcharge_proposals": surcharge_proposals,
+        "my_apartments": my_apartments,
+        "my_debts": sorted(my_debts, key=lambda d: d.due_date),
+        "my_open_total": my_open_total,
         "apartment_count": len(apartments),
         "resident_count": len({o.user_id for o in occupancies}),
         "open_total": open_total,

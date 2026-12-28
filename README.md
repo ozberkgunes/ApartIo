@@ -31,23 +31,19 @@ Demo kullanıcılar (parola: `demo1234`):
 - `blok@apart.io` — Apartman Yöneticisi (A Blok, yalnız seed verisinde)
 - `sakin@apart.io` — Sakin (A Blok, Daire 2, kiracı, yalnız seed verisinde)
 
-> Depodaki `apartio.db` gerçek Troaspark verisini içerir; `admin@apart.io` ile giriş yapılır. `seed.py` ayrıca Gül Sitesi demo evrenini üretir.
+> Veritabanı yalnız PostgreSQL'dir; `seed.py`/`import_excel.py` çalıştırmadan önce `DATABASE_URL` set edilmelidir.
 
 ## Dağıtım (Linux VPS)
 
 Canlı ortam: nginx (80) → uvicorn (127.0.0.1:8010, systemd `apartio` servisi) → PostgreSQL. Kurulum ve güncelleme adımları: [deploy/DEPLOY.md](deploy/DEPLOY.md).
 
 - Güncelleme tek komut: `git push && ssh SUNUCU 'sudo -u deploy bash /projects/ApartIo/deploy/update.sh'` — script git senkronu, bağımlılıklar, **Alembic migration'ları** (`alembic upgrade head`) ve servis restart'ını sırayla yapar.
-- Ortam değişkenleri sunucuda `.env.prod` dosyasındadır (`APARTIO_SECRET_KEY`, `DATABASE_URL`). Elle script çalıştırmadan önce `set -a && source .env.prod && set +a` — aksi halde uygulama sessizce SQLite'a düşer.
+- Ortam değişkenleri sunucuda `.env.prod` dosyasındadır (`APARTIO_SECRET_KEY`, `DATABASE_URL`). Elle script çalıştırmadan önce `set -a && source .env.prod && set +a` — aksi halde uygulama `DATABASE_URL tanımlı değil` diyerek açılmaz.
 - Şema değişiklikleri Alembic ile gelir (`migrations/versions/`); `create_all` yalnız sıfırdan kurulumda tam şemayı açar.
 
 ## Testler
 
-```bash
-.venv/bin/python -m pytest tests/ -q   # 54 test (in-memory SQLite)
-```
-
-Gerçek PostgreSQL üzerinde koşmak için (yalnız adı `test` ile başlayan/`_test` ile biten veritabanları kabul edilir — üretim koruması):
+Testler gerçek PostgreSQL ister; `APARTIO_TEST_DATABASE_URL` zorunludur ve yalnız adı `test` ile başlayan / `_test` ile biten veritabanları kabul edilir (üretim koruması — her koşuda tüm tablolar silinip yeniden kurulur):
 
 ```bash
 APARTIO_TEST_DATABASE_URL="postgresql+psycopg://pgtest:...@127.0.0.1:5432/testdb" \
@@ -67,4 +63,4 @@ APARTIO_TEST_DATABASE_URL="postgresql+psycopg://pgtest:...@127.0.0.1:5432/testdb
 - `import_excel.py` — Excel'den daire/malik/borç/ödeme aktarımı (idempotent)
 - Yüklenen belgeler `uploads/` klasöründe saklanır (10 MB sınırı)
 
-Veritabanı varsayılan olarak SQLite (`apartio.db`); üretim için `DATABASE_URL` ortam değişkeni ile PostgreSQL'e geçilebilir. `APARTIO_SECRET_KEY` üretimde mutlaka değiştirilmelidir.
+Veritabanı yalnız PostgreSQL'dir ve bağlantı **her ortamda** `DATABASE_URL` ortam değişkeninden gelir — varsayılan yoktur, tanımsızsa uygulama/script açılışta hata verir. `APARTIO_SECRET_KEY` üretimde mutlaka değiştirilmelidir.

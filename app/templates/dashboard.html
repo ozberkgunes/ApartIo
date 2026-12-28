@@ -4,29 +4,6 @@
 {% if user.role in ('site_manager', 'building_manager') %}
   <h4 class="mb-4">Genel Durum</h4>
 
-  {% if request.query_params.get('imported') %}
-  <div class="alert alert-success">Veritabanı yedekten geri yüklendi.</div>
-  {% endif %}
-
-  {% if user.role == 'site_manager' %}
-  <div class="card mb-4"><div class="card-body d-flex flex-wrap align-items-center gap-3">
-    <div class="me-auto">
-      <h6 class="mb-1">Veri Yedekleme</h6>
-      <div class="small text-muted">
-        Verinin son güncellenmesi:
-        {% if db_last_modified %}{{ db_last_modified.strftime('%d.%m.%Y %H:%M') }}{% else %}bilinmiyor{% endif %}
-      </div>
-    </div>
-    <a href="/reports/export-db" class="btn btn-outline-primary">Veriyi İndir</a>
-    <form method="post" action="/reports/import-db" enctype="multipart/form-data"
-          class="d-flex flex-wrap gap-2"
-          onsubmit="return confirm('DİKKAT: Mevcut tüm veriler, yüklenen dosyadaki verilerle DEĞİŞTİRİLECEK. Devam edilsin mi?')">
-      <input type="file" name="file" accept=".db" class="form-control" required style="max-width: 280px">
-      <button class="btn btn-outline-danger">Yedekten Geri Yükle</button>
-    </form>
-  </div></div>
-  {% endif %}
-
   {% for sp in surcharge_proposals %}
   <div class="alert alert-warning">
     <strong>Ek aidat önerisi — {{ sp.site.name }} ({{ sp.period }}):</strong>
@@ -67,6 +44,38 @@
       </div></div>
     </div>
   </div>
+
+  {% if my_apartments %}
+  <div class="card mb-4"><div class="card-body">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <h6 class="card-title mb-0">Dairem — Borçlarım</h6>
+      <div class="d-flex gap-2 align-items-center">
+        <span class="{{ 'text-danger fw-bold' if my_open_total > 0 else 'text-success' }}">{{ my_open_total | tl }}</span>
+        {% for a in my_apartments %}
+        <a href="/apartments/{{ a.id }}/statement" class="btn btn-sm btn-outline-primary">{{ a.label }} — Ekstre</a>
+        {% endfor %}
+      </div>
+    </div>
+    {% if my_debts %}
+    <table class="table table-sm align-middle mt-2 mb-0">
+      <thead><tr><th>Daire</th><th>Açıklama</th><th class="text-end">Kalan</th><th>Vade</th><th></th></tr></thead>
+      <tbody>
+        {% for d in my_debts %}
+        <tr>
+          <td>{{ d.apartment.label }}</td>
+          <td>{{ d.description }}</td>
+          <td class="text-end">{{ d.remaining | tl }}</td>
+          <td>{{ d.due_date }}</td>
+          <td><a href="/debts/{{ d.id }}" class="btn btn-sm btn-outline-primary">Detay</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="text-muted small mt-2">Dairenize ait açık borç yok 🎉</div>
+    {% endif %}
+  </div></div>
+  {% endif %}
 
   <div class="row g-3 mb-4">
     <div class="col-lg-8">

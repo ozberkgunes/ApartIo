@@ -31,9 +31,10 @@ def list_residents(
         needle = q.strip().lower()
         occupancies = [o for o in occupancies if needle in o.user.full_name.lower()]
     apartments = scoping.scoped_apartments(db, user)
+    # Yöneticiler de dairede malik/kiracı olabilir — tüm aktif kullanıcılar seçilebilir
     residents = db.scalars(
         select(models.User)
-        .where(models.User.role == models.ROLE_RESIDENT, models.User.is_active.is_(True))
+        .where(models.User.is_active.is_(True))
         .order_by(models.User.full_name)
     ).all()
     return templates.TemplateResponse(

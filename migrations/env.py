@@ -17,10 +17,7 @@ def run_migrations_offline() -> None:
 def run_migrations_online() -> None:
     engine = create_engine(DATABASE_URL)
     with engine.connect() as connection:
-        # render_as_batch: SQLite'ta ALTER kısıtları için tablo yeniden yazımı
-        context.configure(
-            connection=connection, target_metadata=target_metadata, render_as_batch=True
-        )
+        context.configure(connection=connection, target_metadata=target_metadata)
         with context.begin_transaction():
             context.run_migrations()
     engine.dispose()
