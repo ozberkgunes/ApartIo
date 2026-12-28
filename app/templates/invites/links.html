@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Davet Bağlantıları — ApartIo{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h4 class="mb-0">{{ links | length }} bağlantı hazır</h4>
+  <a href="/invites" class="btn btn-outline-primary">Davetlere dön</a>
+</div>
+{% if local_only %}
+<div class="alert alert-warning">Bu bağlantılar yalnız bu bilgisayarda açılır (adres: {{ request.url.hostname }}). Uygulama internete açılınca oluşturacağınız bağlantılar sakinlerin telefonunda da çalışır.</div>
+{% endif %}
+<div class="alert alert-info">Bağlantılar yalnız şimdi görünür; sayfadan ayrılınca tekrar gösterilmez, gerekirse yenisini oluşturursunuz. {{ valid_days }} gün geçerlidirler. Her bağlantıyı yalnız sahibine gönderin.</div>
+<div class="card"><div class="card-body">
+  <table class="table align-middle">
+    <thead><tr><th>Kişi</th><th>Telefon</th><th>Bağlantı</th><th></th></tr></thead>
+    <tbody>
+      {% for l in links %}
+      <tr>
+        <td>{{ l.person.full_name }}{% if l.reset %} <span class="badge text-bg-secondary">Parola yenileme</span>{% endif %}</td>
+        <td>{{ l.person.phone or '—' }}</td>
+        <td><input type="text" class="form-control form-control-sm" readonly value="{{ l.url }}" aria-label="{{ l.person.full_name }} bağlantısı" style="min-width: 220px"></td>
+        <td class="text-end">
+          <button type="button" class="btn btn-sm btn-outline-primary" data-kopyala="{{ l.message }}">Mesajı kopyala</button>
+          {% if l.whatsapp %}<a href="{{ l.whatsapp }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success">WhatsApp</a>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.addEventListener("click", function (e) {
+    var d = e.target.closest("[data-kopyala]");
+    if (!d) return;
+    function bitti() { d.textContent = "Kopyalandı"; setTimeout(function () { d.textContent = "Mesajı kopyala"; }, 2000); }
+    function elle() { // pano izni yoksa (ör. HTTPS olmayan adres) bağlantı seçilir
+      d.closest("tr").querySelector("input").select();
+      if (document.execCommand("copy")) bitti();
+    }
+    if (navigator.clipboard) navigator.clipboard.writeText(d.dataset.kopyala).then(bitti, elle); else elle();
+  });
+</script>
+{% endblock %}

@@ -34,7 +34,6 @@ export DATABASE_URL="postgresql+psycopg://apartio:PAROLA@127.0.0.1/apartio"
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python seed.py         # demo verisi (bir kez)
-.venv/bin/python import_excel.py # "Aylık Ödeme Takip Dosyası - 2.xlsx" → Troaspark Sitesi (idempotent)
 .venv/bin/python run.py          # http://127.0.0.1:8010 (8000 portu başka projede)
 .venv/bin/python -m pytest tests/ -q
 ```
@@ -47,7 +46,7 @@ python3 -m venv .venv
 - ~~SQLite tabanlı Veri Yedekleme kartı~~ — kaldırıldı; yedekleme artık `pg_dump` (bkz. DEPLOY.md §13).
 - Güncel dağıtım Linux VPS + PostgreSQL'dir: [deploy/DEPLOY.md](deploy/DEPLOY.md).
 
-Kullanıcılar (parola hepsi için `demo1234`): `admin@apart.io` (site yöneticisi) + Excel'den aktarılan kat malikleri `ad.soyad@troaspark.local` (rol: sakin).
+Kullanıcılar (parola hepsi için `demo1234`): `admin@apart.io` (site yöneticisi) + demo sakinler `demo1@example.com` … `demo36@example.com`.
 
 > **Mevcut geliştirme veritabanının durumu (08.07.2026):** `seed.py`'nin ürettiği Gül Sitesi demo verisi ve demo kullanıcıları (blok@, sakin@, ayse@ vb.) kullanıcı isteğiyle tamamen silindi; veritabanında yalnız **Troaspark Sitesi** var (3 blok, 120 daire, 33 malik). `admin@apart.io` tek site yöneticisi olduğu için korundu. Sıfırdan kurulumda `seed.py` yine Gül Sitesi'ni üretir — gerekmiyorsa atlanıp doğrudan `import_excel.py` çalıştırılabilir (tabloları o da oluşturur; ancak admin kullanıcıyı yalnız seed açar).
 
@@ -55,7 +54,7 @@ Kullanıcılar (parola hepsi için `demo1234`): `admin@apart.io` (site yönetici
 
 ```
 ApartIo/
-├── run.py / seed.py / import_excel.py / requirements.txt
+├── run.py / seed.py / requirements.txt
 ├── app/
 │   ├── main.py            # FastAPI app, router kayıtları, hata yönlendirmeleri
 │   ├── config.py          # SECRET_KEY, DATABASE_URL, UPLOAD_DIR (env'den)
@@ -103,7 +102,6 @@ ApartIo/
 - **Ödeme → durum:** toplam ödeme tutara ulaşınca `paid`, kısmiyse `partial`.
 - **Aktif / ileri tarihli borç:** vadesi cari ay ve öncesine düşen borçlar "aktif", cari aydan sonraki döneme tahakkuk edenler "ileri tarihli"dir (`Debt.is_future` — hesaplanır, ay değişince otomatik kayar). `/debts` sayfasında zamanlama filtresi; dashboard KPI'ları aktif ve ileri tarihli toplamları ayrı gösterir.
 - **Doğalgaz abonelik takibi:** `/gas-subscriptions` (Yapı menüsü) — daire bazında abone / abone değil / bilinmiyor durumu, KPI sayaçları, filtre ve tek tıkla durum güncelleme; blok yöneticisi yalnız kendi bloğunu görür/değiştirir. İlk durumlar Excel'in DOĞALGAZ ABONELİK sayfasından içe aktarılır.
-- **Excel içe aktarma:** `import_excel.py` — "Aylık Ödeme Takip Dosyası"ndan 120 daire (A/B/C blok), kat malikleri, demirbaş (Temmuz–Eylül 2026) ve aidat (Haziran–Aralık 2026) tahakkuk/ödemeleri; blok/daire her zaman etiket kolonundan çözülür (BLOK kolonu güvenilmez), Excel başlıklarındaki bayat 2024 tarihleri `YEAR_OVERRIDE` ile 2026'ya çevrilir (site açılışı: Haziran 2026), idempotenttir.
 
 ## 4. Tamamlananlar
 
@@ -144,7 +142,7 @@ ApartIo/
 
 | İş | Uygulama |
 |---|---|
-| Excel içe aktarma | `import_excel.py` — "Aylık Ödeme Takip Dosyası - 2.xlsx" → Troaspark Sitesi: 120 daire (nitelik + m²), 33 kat maliki (`Occupancy` owner), demirbaş borç/ödemeleri (Tem–Eyl 2026, toplam ödeme 94.000₺ Excel ile birebir), aidat borç/ödemeleri (Haz–Ara 2026). İdempotent; bayat 2024 başlık tarihleri `YEAR_OVERRIDE` ile 2026'ya çevrilir |
+| Excel içe aktarma *(29.12.2026’da kaldırıldı)* | `import_excel.py` — "Aylık Ödeme Takip Dosyası - 2.xlsx" → Troaspark Sitesi: 120 daire (nitelik + m²), 33 kat maliki (`Occupancy` owner), demirbaş borç/ödemeleri (Tem–Eyl 2026, toplam ödeme 94.000₺ Excel ile birebir), aidat borç/ödemeleri (Haz–Ara 2026). İdempotent; bayat 2024 başlık tarihleri `YEAR_OVERRIDE` ile 2026'ya çevrilir |
 | Borç kategorileri | `Debt.category` (aidat/demirbaş/doğalgaz/doğalgaz avans/diğer) + `bill_to_owner` (demirbaş ve avans KMK gereği malike); `/debts` sayfasında kategori filtresi ve rozetler |
 | Toplu borçlandırma | `POST /debts/bulk` — kapsam + kategori + daire başına sabit veya m² başına birim fiyat; sorumlulara bildirim |
 | Ek aidat (zam) — KMK m.20 | Ayın 20'sinden sonra dönem gideri aidat tahakkukunu aşarsa açık daire sayısına eşit bölünüp önerilir; site yöneticisi onayıyla uygulanır, dönem başına bir kez (`surcharge_proposal` / `apply_surcharge`) |
@@ -198,7 +196,6 @@ ApartIo/
 - Mesajlaşma erişim kontrolü (üçüncü kişi 403), görev kapsamı, rapor yetkisi
 - Toplu borçlandırma (sabit/m², blok yöneticisi kendi bloğuyla sınırlı), kategori doğrulaması
 - Ek aidat: gün > 20 koşulu, açık hesabı, dönem başına tek uygulama, yetki (403)
-- Excel içe aktarma yardımcıları (etiket çözümleme, ay-kolon eşleme, e-posta/tutar dönüşümü)
 - Borç silme: tahsilatsız borç silinir, tahsilatlı reddedilir, yetkisiz rol 403, toplu geri almada atlanan sayısı
 - Borç/tahsilat filtreleri: Sorumlu kolonu (sakinde gizli), `q` araması, tarih aralığı, asc/desc sıralama, geçersiz tarih 400
 - Raporlarda Son Gelirler (aralık içi görünür, aralık dışı görünmez); malik/kiracı tip filtresi + isim arama

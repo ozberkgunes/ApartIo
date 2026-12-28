@@ -1,0 +1,49 @@
+{# Tanıtım turu: yalnız user.tour_seen_at boşken panele eklenir. Metin değiştirmek için adımları düzenlemek yeterli.
+   (başlık, açıklama, menüde aydınlatılacak bağlantılar) — açıklamalar en çok 2-3 cümle. #}
+{% if user.role == 'site_manager' %}
+  {% set adimlar = [
+    ('Yapı', 'Siteyi, blokları ve daireleri burada tanımlarsınız. İlk kurulumda buradan başlayın: önce site, sonra blok, sonra daireler.', ['/blocks']),
+    ('Malik / Kiracı', 'Kimin hangi dairede oturduğu burada tutulur. Hızlı Giriş ile bütün bloğu tek tabloda doldurur, Davetler ile sakinlere hesap açma bağlantısı gönderirsiniz.', ['/residents']),
+    ('Finans', 'Aidat tanımlama, borçlandırma, tahsilat ve giderler burada. Gelir gider özetini ve en borçlu daireleri Raporlar’da görürsünüz.', ['/debts']),
+    ('Operasyon', 'Sakinlerin arıza ve istekleri Talepler’e düşer. Bunları iş emrine çevirip personele atayabilirsiniz.', ['/tickets']),
+    ('Kullanıcılar', 'Apartman yöneticilerini buradan ekler, sorumlu oldukları bloğu seçersiniz. Parolasını unutana yeni bağlantıyı da buradan oluşturursunuz.', ['/users']),
+    ('İletişim', 'Mesajlar kişiye özeldir, Duyurular siteye ya da bloğa gider. Karar, fatura ve sözleşmeleri Belgeler’de saklarsınız.', ['/messages', '/documents', '/announcements']),
+  ] %}
+{% elif user.role == 'building_manager' %}
+  {% set adimlar = [
+    ('Yapı', 'Bloğunuzun daireleri ve doğalgaz abonelikleri burada. Eksik daireleri tek tek ya da topluca ekleyebilirsiniz.', ['/blocks']),
+    ('Malik / Kiracı', 'Bloğunuzda kimin hangi dairede oturduğu burada tutulur. Hızlı Giriş ile hepsini tek tabloda doldurur, Davetler ile sakinlere hesap açma bağlantısı gönderirsiniz.', ['/residents']),
+    ('Finans', 'Bloğunuzun aidat, borç, tahsilat ve giderleri burada. Gelir gider özetini Raporlar’da görürsünüz.', ['/debts']),
+    ('Operasyon', 'Sakinlerin arıza ve istekleri Talepler’e düşer. Bunları iş emrine çevirip takip edebilirsiniz.', ['/tickets']),
+    ('İletişim', 'Mesajlar kişiye özeldir, Duyurular bütün bloğa gider. Karar, fatura ve sözleşmeleri Belgeler’de saklarsınız.', ['/messages', '/documents', '/announcements']),
+  ] %}
+{% else %}
+  {% set adimlar = [
+    ('Dairem', 'Dairenizin bilgileri burada. Hesap ekstrenizi açıp yazdırabilirsiniz.', ['/apartments']),
+    ('Borçlarım', 'Aidat ve diğer borçlarınızı, son ödeme tarihlerini ve ödediklerinizi burada görürsünüz.', ['/debts']),
+    ('Taleplerim', 'Arıza, istek veya şikayetinizi buradan yöneticiye iletirsiniz. Ne aşamada olduğunu da aynı yerden izlersiniz.', ['/tickets']),
+    ('İletişim', 'Yöneticinize Mesajlar’dan yazabilirsiniz. Site kararları Belgeler’de, haberler Duyurular’da yayınlanır.', ['/messages', '/documents', '/announcements']),
+  ] %}
+{% endif %}
+<dialog class="tanitim" id="tanitim" aria-labelledby="tanitimBaslik" aria-describedby="tanitimMetin">
+  <div class="tanitim-isik" hidden></div>
+  <div class="tanitim-kart">
+    <div class="tanitim-pencereler" aria-hidden="true"></div>
+    <div aria-live="polite">
+      <h5 id="tanitimBaslik"></h5>
+      <p id="tanitimMetin"></p>
+    </div>
+    <div class="tanitim-dugmeler">
+      <button type="button" class="btn btn-link px-0 me-auto" data-tur="atla">Turu atla</button>
+      <button type="button" class="btn btn-outline-secondary" data-tur="geri">Geri</button>
+      <button type="button" class="btn btn-primary" data-tur="ileri">İleri</button>
+    </div>
+  </div>
+  <template>
+    <div data-baslik="Hoş geldiniz, {{ user.full_name }}" data-ileri="Başlayalım">Neyin nerede olduğunu kısaca gösterelim. Bir dakikadan az sürer, dilediğiniz an atlayabilirsiniz.</div>
+    {% for baslik, metin, yollar in adimlar %}
+    <div data-baslik="{{ baslik }}" data-hedef="{% for y in yollar %}#navMain li.nav-item:has(a[href='{{ y }}']){{ ', ' if not loop.last }}{% endfor %}">{{ metin }}</div>
+    {% endfor %}
+    <div data-baslik="Bildirimler ve görünüm" data-hedef="#navMain .zil, #navMain .tema-dugmesi">Size gelen yenilikler zilde sayıyla görünür. Yanındaki düğme gece ve gündüz görünümü arasında geçiş yapar.</div>
+  </template>
+</dialog>

@@ -4,7 +4,7 @@ FastAPI + SQLAlchemy + Jinja2 (Bootstrap 5, Chart.js, DataTables) ile site/apart
 
 - **Faz 1 (MVP):** kimlik doğrulama, rol bazlı yetkilendirme, site/blok/daire, malik-kiracı, aidat, borç, tahsilat, gider, dashboard, duyurular
 - **Faz 2:** talep/arıza yönetimi, uygulama içi bildirimler, mesajlaşma, personel, görev/iş emri, finansal raporlar + CSV dışa aktarım, dosya/evrak yönetimi
-- **Faz 2 sonrası eklentiler:** Excel'den gerçek site verisi aktarımı (Troaspark: 3 blok, 120 daire), borç kategorileri + toplu borçlandırma (sabit/m²), KMK m.20 ek aidat önerisi, aktif/ileri tarihli borç ayrımı, doğalgaz abonelik takibi, borç silme ve aidat borçlarını toplu geri alma, borç/tahsilat sayfalarında isim-daire arama + tarih aralığı + sıralama, raporlarda Son Gelirler, malik/kiracı arama ve tip filtresi, dashboard'dan veritabanı yedeği indirme/geri yükleme
+- **Faz 2 sonrası eklentiler:** borç kategorileri + toplu borçlandırma (sabit/m²), KMK m.20 ek aidat önerisi, aktif/ileri tarihli borç ayrımı, doğalgaz abonelik takibi, borç silme ve aidat borçlarını toplu geri alma, borç/tahsilat sayfalarında isim-daire arama + tarih aralığı + sıralama, raporlarda Son Gelirler, malik/kiracı arama ve tip filtresi, dashboard'dan veritabanı yedeği indirme/geri yükleme
 - **Finans & Operasyon Paketi (Öncelik 1):** gecikme tazminatı (KMK m.20 — aylık %5, tam ay hesabı, ayrı borç olarak tahakkuk, toplu/tekil), daire hesap ekstresi (kronolojik borç/tahsilat, yürüyen bakiye, devir satırı, yazdırılabilir), otomatik borç hatırlatma (vade yaklaşınca + geciken her ay, mükerrer gönderim korumalı zamanlayıcı)
 
 ## Roller
@@ -21,7 +21,6 @@ FastAPI + SQLAlchemy + Jinja2 (Bootstrap 5, Chart.js, DataTables) ile site/apart
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python seed.py         # demo verisi (bir kez, isteğe bağlı)
-.venv/bin/python import_excel.py # gerçek site verisi: "Aylık Ödeme Takip Dosyası - 2.xlsx" (idempotent)
 .venv/bin/python run.py          # http://127.0.0.1:8010
 ```
 
@@ -31,7 +30,7 @@ Demo kullanıcılar (parola: `demo1234`):
 - `blok@apart.io` — Apartman Yöneticisi (A Blok, yalnız seed verisinde)
 - `sakin@apart.io` — Sakin (A Blok, Daire 2, kiracı, yalnız seed verisinde)
 
-> Veritabanı yalnız PostgreSQL'dir; `seed.py`/`import_excel.py` çalıştırmadan önce `DATABASE_URL` set edilmelidir.
+> Veritabanı yalnız PostgreSQL'dir; `seed.py` çalıştırmadan önce `DATABASE_URL` set edilmelidir.
 
 ## Dağıtım (Linux VPS)
 
@@ -60,7 +59,6 @@ APARTIO_TEST_DATABASE_URL="postgresql+psycopg://pgtest:...@127.0.0.1:5432/testdb
 - `app/services/reminders.py` — otomatik borç hatırlatma kuralları (lifespan'daki zamanlayıcı 6 saatte bir çalıştırır; `APARTIO_REMINDERS=0` ile kapatılır)
 - `app/routers/` — sayfa rotaları; `app/templates/` — Jinja2 şablonları
 - `migrations/` — Alembic şema geçmişi (`alembic upgrade head`)
-- `import_excel.py` — Excel'den daire/malik/borç/ödeme aktarımı (idempotent)
 - Yüklenen belgeler `uploads/` klasöründe saklanır (10 MB sınırı)
 
 Veritabanı yalnız PostgreSQL'dir ve bağlantı **her ortamda** `DATABASE_URL` ortam değişkeninden gelir — varsayılan yoktur, tanımsızsa uygulama/script açılışta hata verir. `APARTIO_SECRET_KEY` üretimde mutlaka değiştirilmelidir.

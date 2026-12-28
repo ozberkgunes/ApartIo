@@ -19,20 +19,22 @@
       {% for u in users %}
       <tr>
         <td>{{ u.full_name }}</td>
-        <td>{{ u.email }}</td>
+        <td>{{ u.email or '—' }}</td>
         <td>{{ u.phone or '—' }}</td>
         <td><span class="badge text-bg-secondary">{{ u.role_label }}</span></td>
         <td>{{ u.block.full_name if u.block else '—' }}</td>
         <td>
-          {% if u.is_active %}
-            <span class="badge text-bg-success">Aktif</span>
-          {% else %}
-            <span class="badge text-bg-danger">Pasif</span>
-          {% endif %}
+          {% include "_hesap_durumu.html" %}
         </td>
         {% if user.role == 'site_manager' %}
         <td class="text-end">
           <a href="/users/{{ u.id }}/edit" class="btn btn-sm btn-outline-primary">Düzenle</a>
+          {% if u.is_active %}
+          <form method="post" action="/invites" class="d-inline">
+            <input type="hidden" name="user_ids" value="{{ u.id }}">
+            <button class="btn btn-sm btn-outline-secondary">{{ 'Parola bağlantısı' if u.password_hash else 'Davet et' }}</button>
+          </form>
+          {% endif %}
           {% if u.id != user.id %}
           <form method="post" action="/users/{{ u.id }}/toggle" class="d-inline">
             <button class="btn btn-sm btn-outline-warning">

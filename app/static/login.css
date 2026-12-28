@@ -79,6 +79,8 @@ body { margin: 0; background: var(--zemin); color: var(--yazi);
 .giris :focus-visible { outline: 2px solid var(--vurgu); outline-offset: 2px; }
 .uyari { margin: 0 0 18px; padding: 10px 12px; border-radius: 8px; background: var(--hata); color: var(--hata-yazi); }
 .uyari[hidden] { display: none; }
+.giris .ipucu { margin: -12px 0 18px; font-size: 14px; color: var(--soluk); }
+.giris a { color: var(--yazi); }
 
 @media (max-width: 760px) {
   [data-bs-theme="light"] { --zemin: #eef2f6; }

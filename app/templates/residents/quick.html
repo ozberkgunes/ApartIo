@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Hızlı Giriş — ApartIo{% endblock %}
+{% macro kutu(c, tur) %}
+  <td class="{{ 'kutu-hata' if c.error or c.options }}">
+    {% if c.occupant %}
+    <input class="form-control form-control-sm" value="{{ c.name }}" readonly tabindex="-1" aria-label="No {{ c.apartment.number }} {{ tur }} (kayıtlı)">
+    {% else %}
+    <input class="form-control form-control-sm" name="name-{{ c.key }}" value="{{ c.name }}" maxlength="120" autocomplete="off" aria-label="No {{ c.apartment.number }} {{ tur }} adı">
+    {% endif %}
+    {% if c.error %}<div class="kutu-mesaj">{{ c.error }}</div>{% endif %}
+    {% if c.options %}
+    <select class="form-select form-select-sm mt-1" name="choice-{{ c.key }}" aria-label="{{ c.name }}: aynı kişi mi?">
+      <option value="">Aynı isimde biri var, seçin…</option>
+      {% for value, label in c.options %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+    </select>
+    {% elif c.choice %}<input type="hidden" name="choice-{{ c.key }}" value="{{ c.choice }}">{% endif %}
+  </td>
+  <td>
+    <input class="form-control form-control-sm" value="{{ c.phone }}" inputmode="tel" autocomplete="off" aria-label="No {{ c.apartment.number }} {{ tur }} telefonu"
+      {% if c.phone_editable %}name="phone-{{ c.key }}"{% else %}readonly tabindex="-1"{% endif %}>
+  </td>
+{% endmacro %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h4 class="mb-0">Hızlı Giriş</h4>
+  {% if blocks | length > 1 %}
+  <div class="btn-group">
+    {% for b in blocks %}<a href="/residents/quick?block_id={{ b.id }}" class="btn btn-sm {{ 'btn-secondary' if b.id == block.id else 'btn-outline-secondary' }}">{{ b.full_name }}</a>{% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% if not block or not rows %}
+<div class="card"><div class="card-body">
+  <p>{{ 'Bu blokta henüz daire yok.' if block else 'Henüz blok yok.' }} Önce {{ 'daireleri' if block else 'bloğu ve daireleri' }} oluşturun, sonra sakinleri buradan girin.</p>
+  <a href="{{ '/apartments' if block else '/blocks' }}" class="btn btn-primary">{{ 'Dairelere git' if block else 'Bloklara git' }}</a>
+</div></div>
+{% else %}
+{% if error_count or question_count %}
+<div class="alert alert-danger" role="alert">
+  Henüz hiçbir şey kaydedilmedi.
+  {% if error_count %}{{ error_count }} kutuda hata var.{% endif %}
+  {% if question_count %}{{ question_count }} kişi için aynı isimde başka biri var; aynı kişi olup olmadığını seçin.{% endif %}
+</div>
+{% endif %}
+<form method="post" action="/residents/quick" id="hizli">
+  <input type="hidden" name="block_id" value="{{ block.id }}">
+  <div class="card"><div class="card-body">
+    <p class="text-muted mb-3">Excel'den kopyaladığınız hücreleri bir kutuya yapıştırın, sağa ve aşağı doğru dolar. Boş daireleri boş bırakabilirsiniz. Kayıtlı kişinin adı kilitlidir; değiştirmek için önce <a href="/residents">kaydını sonlandırın</a>.</p>
+    <table class="table table-sm align-middle hizli-tablo">
+      <thead><tr><th>No</th><th>Kat</th><th>Malik</th><th>Telefon</th><th>Kiracı</th><th>Telefon</th></tr></thead>
+      <tbody>
+        {% for owner, tenant in rows %}
+        <tr>
+          <td><strong>{{ owner.apartment.number }}</strong></td>
+          <td class="text-muted">{{ owner.apartment.floor_no }}</td>
+          {{ kutu(owner, 'malik') }}
+          {{ kutu(tenant, 'kiracı') }}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  <div class="kaydet-cubugu">
+    <label class="d-flex align-items-center gap-2">Başlangıç <input type="date" class="form-control form-control-sm" name="start_date" value="{{ start_date }}" required></label>
+    <span class="text-muted" id="sayac" aria-live="polite"></span>
+    <button type="submit" class="btn btn-primary ms-auto">Kaydet</button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="/static/hizli-giris.js"></script>{% endblock %}

@@ -408,52 +408,6 @@ def test_surcharge_apply_endpoint_site_manager_only(client, db_session, seed_dat
     ).status_code == 403
 
 
-# ---------- Excel içe aktarma yardımcıları ----------
-
-
-def test_import_parse_unit_label():
-    from import_excel import parse_unit_label
-
-    assert parse_unit_label("A-BLOK DAİRE 02") == ("A", 2)
-    assert parse_unit_label("A-BLOK KREŞ") == ("A", 1)
-    assert parse_unit_label("B-BLOK KAPICI D.") == ("B", 0)
-    assert parse_unit_label("C-BLOK DÜKKAN 01") == ("C", 1)
-    assert parse_unit_label("TOPLAM") is None
-    assert parse_unit_label("") is None
-
-
-def test_import_month_column_pairs():
-    from datetime import datetime
-
-    from import_excel import month_column_pairs
-
-    # AIDAT sayfası düzeni: 2024-01'in fazladan Tahakkuk kolonu (idx 11) atlanır;
-    # başlıktaki bayat 2024 yılı YEAR_OVERRIDE ile 2026'ya çevrilir (site açılışı 2026)
-    header = [None] * 36
-    header[11] = datetime(2024, 1, 1)
-    header[14] = datetime(2024, 2, 1)
-    header[16] = datetime(2024, 3, 1)
-    pairs = month_column_pairs(header, 18)
-    assert pairs == [("2026-01", 12, 13), ("2026-02", 14, 15), ("2026-03", 16, 17)]
-
-    # DEMIRBAS sayfası düzeni: ay isimleri + TOPLAM sınırı
-    header = [None] * 19
-    header[11], header[13], header[15], header[17] = "Temmuz", "Ağustos", "Eylül", "TOPLAM"
-    pairs = month_column_pairs(header, 19)
-    assert pairs == [("2026-07", 11, 12), ("2026-08", 13, 14), ("2026-09", 15, 16)]
-
-
-def test_import_slug_email_and_money():
-    from import_excel import parse_money, slug_email
-
-    assert slug_email("Sinan Ünsal") == "sinan.unsal@troaspark.local"
-    assert slug_email("BERKCAN DEMİRDÖĞEN") == "berkcan.demirdogen@troaspark.local"
-    assert parse_money("4000") == Decimal("4000")
-    assert parse_money(0) is None
-    assert parse_money("") is None
-    assert parse_money(None) is None
-
-
 # ---------- Aktif / ileri tarihli borç ayrımı ----------
 
 

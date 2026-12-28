@@ -64,14 +64,21 @@ class User(Base):
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
-    password_hash: Mapped[str] = mapped_column(String(128))
+    # E-posta ve parola isteğe bağlı: yönetici kişiyi yalnız adıyla kaydedebilir, hesabı kişi
+    # davet bağlantısıyla kendisi açar. Telefon normalize saklanır (services/people.py).
+    email: Mapped[str | None] = mapped_column(String(255), unique=True, index=True)
+    password_hash: Mapped[str | None] = mapped_column(String(128))
     full_name: Mapped[str] = mapped_column(String(120))
     phone: Mapped[str | None] = mapped_column(String(32))
     role: Mapped[str] = mapped_column(String(32), default=ROLE_RESIDENT)
     # Apartman yöneticisinin sorumlu olduğu blok
     block_id: Mapped[int | None] = mapped_column(ForeignKey("blocks.id"))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Davet / parola bağlantısı: yalnız özeti saklanır, kullanılınca silinir
+    invite_token_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    invite_expires_at: Mapped[datetime | None] = mapped_column(DateTime)
+    # Tanıtım turu kişi başına bir kez gösterilir; bitirince ya da atlayınca dolar
+    tour_seen_at: Mapped[datetime | None] = mapped_column(DateTime)
 
     block: Mapped["Block | None"] = relationship(foreign_keys=[block_id])
     occupancies: Mapped[list["Occupancy"]] = relationship(back_populates="user")
@@ -79,6 +86,21 @@ class User(Base):
     @property
     def role_label(self) -> str:
         return ROLE_LABELS.get(self.role, self.role)
+
+    @property
+    def invite_pending(self) -> bool:
+        return self.invite_expires_at is not None and self.invite_expires_at > datetime.now()
+
+    @property
+    def account_status(self) -> str:
+        """disabled | ready | invited | expired | none"""
+        if not self.is_active:
+            return "disabled"
+        if self.password_hash:
+            return "ready"
+        if self.invite_expires_at is None:
+            return "none"
+        return "invited" if self.invite_pending else "expired"
 
 
 class Site(Base):

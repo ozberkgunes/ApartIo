@@ -1,0 +1,25 @@
+{% extends "giris_sahne.html" %}
+{% block title %}Hesabınızı açın — ApartIo{% endblock %}
+{% block form %}
+{% if person %}
+    <form method="post" class="giris">
+      <h1>{{ 'Yeni parola' if person.password_hash else 'Hoş geldiniz' }}</h1>
+      <p class="alt">{{ person.full_name }}</p>
+      <p class="uyari" role="alert"{% if not error %} hidden{% endif %}>{{ error or '' }}</p>
+      <label for="email">E-posta{% if person.phone %} (isteğe bağlı){% endif %}</label>
+      <input id="email" type="email" name="email" value="{{ email }}" autocomplete="username"{% if not person.phone %} required{% endif %}>
+      {% if person.phone %}<p class="ipucu">E-posta yazmazsanız telefonunuzla girersiniz: {{ person.phone }}</p>{% endif %}
+      <label for="password">Parolanız (en az 8 karakter)</label>
+      <input id="password" type="password" name="password" autocomplete="new-password" minlength="8" required>
+      <label for="password2">Parolanız (tekrar)</label>
+      <input id="password2" type="password" name="password2" autocomplete="new-password" minlength="8" required>
+      <button type="submit">{{ 'Parolayı kaydet' if person.password_hash else 'Hesabımı aç' }}</button>
+    </form>
+{% else %}
+    <div class="giris">
+      <h1>Bağlantı geçersiz</h1>
+      <p class="alt">Süresi dolmuş ya da daha önce kullanılmış. Yöneticinizden yeni bir bağlantı isteyin.</p>
+      <p class="ipucu" style="margin: 0">Hesabınızı zaten açtıysanız <a href="/login">giriş yapın</a>.</p>
+    </div>
+{% endif %}
+{% endblock %}

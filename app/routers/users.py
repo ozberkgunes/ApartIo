@@ -4,12 +4,25 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import models, scoping
-from ..auth import hash_password, require_role
+from ..auth import hash_password, password_error, require_role
 from ..database import get_db
 from ..models import ROLE_BUILDING_MANAGER, ROLE_SITE_MANAGER
+from ..services.people import normalize_phone
 from ..templating import templates
 
 router = APIRouter()
+
+
+def _contact_error(email: str, phone: str, password: str) -> str | None:
+    if email and "@" not in email:
+        return "Geçerli bir e-posta girin"
+    if phone and normalize_phone(phone) is None:
+        return "Telefon numarası anlaşılamadı"
+    if password and (error := password_error(password)):
+        return error
+    if password and not (email or phone):
+        return "Giriş için e-posta veya telefon gerekli"
+    return None
 
 
 @router.get("/users")
@@ -36,27 +49,29 @@ def new_user_form(
 
 @router.post("/users/new")
 def create_user(
-    email: str = Form(...),
+    email: str = Form(""),
     full_name: str = Form(...),
     phone: str = Form(""),
     role: str = Form(...),
     block_id: str = Form(""),
-    password: str = Form(...),
+    password: str = Form(""),
     user: models.User = Depends(require_role(ROLE_SITE_MANAGER)),
     db: Session = Depends(get_db),
 ):
-    email = email.strip().lower()
-    if db.scalar(select(models.User).where(models.User.email == email)):
+    email, phone = email.strip().lower(), phone.strip()
+    if error := _contact_error(email, phone, password):
+        return RedirectResponse(f"/users/new?err={error}", status_code=303)
+    if email and db.scalar(select(models.User).where(models.User.email == email)):
         return RedirectResponse("/users/new?err=Bu e-posta zaten kayıtlı", status_code=303)
     if role not in models.ROLE_LABELS:
         raise HTTPException(400, "Geçersiz rol")
     new_user = models.User(
-        email=email,
+        email=email or None,
         full_name=full_name.strip(),
-        phone=phone.strip() or None,
+        phone=normalize_phone(phone),
         role=role,
         block_id=int(block_id) if role == ROLE_BUILDING_MANAGER and block_id else None,
-        password_hash=hash_password(password),
+        password_hash=hash_password(password) if password else None,
     )
     db.add(new_user)
     db.commit()
@@ -82,7 +97,7 @@ def edit_user_form(
 @router.post("/users/{user_id}/edit")
 def update_user(
     user_id: int,
-    email: str = Form(...),
+    email: str = Form(""),
     full_name: str = Form(...),
     phone: str = Form(""),
     role: str = Form(...),
@@ -96,15 +111,22 @@ def update_user(
         raise HTTPException(404, "Kullanıcı bulunamadı")
     if role not in models.ROLE_LABELS:
         raise HTTPException(400, "Geçersiz rol")
-    email = email.strip().lower()
-    existing = db.scalar(select(models.User).where(models.User.email == email))
+    email, phone = email.strip().lower(), phone.strip()
+    if error := _contact_error(email, phone, password):
+        return RedirectResponse(f"/users/{user_id}/edit?err={error}", status_code=303)
+    if edit_user.password_hash and not (email or phone):
+        return RedirectResponse(
+            f"/users/{user_id}/edit?err=Hesabı olan kişinin e-postası veya telefonu olmalı",
+            status_code=303,
+        )
+    existing = db.scalar(select(models.User).where(models.User.email == email)) if email else None
     if existing and existing.id != user_id:
         return RedirectResponse(
             f"/users/{user_id}/edit?err=Bu e-posta zaten kayıtlı", status_code=303
         )
-    edit_user.email = email
+    edit_user.email = email or None
     edit_user.full_name = full_name.strip()
-    edit_user.phone = phone.strip() or None
+    edit_user.phone = normalize_phone(phone)
     edit_user.role = role
     edit_user.block_id = int(block_id) if role == ROLE_BUILDING_MANAGER and block_id else None
     if password:

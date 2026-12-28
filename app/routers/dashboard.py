@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, Request
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.orm import Session
 
 from .. import models, scoping
@@ -23,3 +25,15 @@ def dashboard(
         ctx = finance.resident_dashboard(db, user)
     ctx.update({"user": user, "announcements": announcements})
     return templates.TemplateResponse(request, "dashboard.html", ctx)
+
+
+@router.post("/tour/seen")
+def mark_tour_seen(
+    user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Tanıtım turu bitirildi ya da atlandı: bir daha gösterilmez."""
+    if user.tour_seen_at is None:
+        user.tour_seen_at = datetime.now()
+        db.commit()
+    return Response(status_code=204)

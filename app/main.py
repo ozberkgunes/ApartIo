@@ -20,6 +20,7 @@ from .routers import (
     documents,
     dues,
     finance,
+    invites,
     messages,
     notifications,
     reports,
@@ -70,6 +71,7 @@ app.include_router(dashboard.router)
 app.include_router(users.router)
 app.include_router(structure.router)
 app.include_router(residents.router)
+app.include_router(invites.router)
 app.include_router(dues.router)
 app.include_router(finance.router)
 app.include_router(announcements.router)

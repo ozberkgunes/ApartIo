@@ -1,123 +1,13 @@
-<!doctype html>
-<html lang="tr" data-bs-theme="dark">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Giriş — ApartIo</title>
-  <script src="/static/tema.js"></script>
-  <link href="/static/login.css" rel="stylesheet">
-</head>
-<body>
-{# Akşam vakti 5 katlı bir apartman (zemin + 4). Kapı lambası sayfa açılınca yanar; giriş onaylanınca login.js
-   sahneye "yandi" sınıfını ekler ve katlar zeminden yukarı doğru aydınlanır (--kat sırayı belirler). #}
-<main class="sahne">
-  {% include "_tema_dugmesi.html" %}
-  <svg class="gokyuzu" viewBox="0 0 300 120" aria-hidden="true">
-    <circle cx="60" cy="52" r="26" class="gunes-daire"/>
-    <path class="bulut" d="M92 84a15 15 0 0 1 3-29.7a23 23 0 0 1 43-6a18 18 0 0 1 28 13.7a11.5 11.5 0 0 1 0 22Z"/>
-  </svg>
-  <svg class="bina" viewBox="0 0 420 520" aria-hidden="true">
-    <defs>
-      <linearGradient id="isik" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#fff0c2"/><stop offset="1" stop-color="#ffc766"/>
-      </linearGradient>
-      <linearGradient id="huzme" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-opacity=".75"/><stop offset="1" stop-opacity=".12"/>
-      </linearGradient>
-      <radialGradient id="hale">
-        <stop offset="0" stop-opacity=".5"/><stop offset="1" stop-opacity="0"/>
-      </radialGradient>
-    </defs>
-
-    {# Çatı: güneş enerjisi ve çanak anten #}
-    <g class="cati">
-      <path d="M96 52 L128 24 L134 24 L134 52 Z"/>
-      <rect x="112" y="15" width="42" height="12" rx="6"/>
-      <path d="M296 52 V30 M284 20 A15 15 0 0 0 307 36 Z" class="canak"/>
-    </g>
-    <rect class="cephe" x="60" y="58" width="300" height="432"/>
-    <rect class="yan" x="334" y="58" width="26" height="432"/>
-    <rect class="silme" x="54" y="50" width="312" height="10" rx="1"/>
-
-    {% macro oda(x, y, w, h, kat, sira, esya) %}
-    <g class="oda" style="--kat:{{ kat }};--sira:{{ sira }}">
-      <ellipse class="isikli" cx="{{ x + w / 2 }}" cy="{{ y + h / 2 }}" rx="{{ w * 0.95 }}" ry="{{ h * 0.95 }}" fill="url(#hale)"/>
-      <rect class="cam" x="{{ x }}" y="{{ y }}" width="{{ w }}" height="{{ h }}"/>
-      <g class="isikli">
-        <rect x="{{ x }}" y="{{ y }}" width="{{ w }}" height="{{ h }}" fill="url(#isik)"/>
-        <g transform="translate({{ x }} {{ y }})" class="esya">
-          {% if esya == 'perde' %}
-          <path class="perde" d="M0 0 H16 Q14 {{ h * 0.6 }} 7 {{ h }} H0 Z M{{ w }} 0 H{{ w - 16 }} Q{{ w - 14 }} {{ h * 0.6 }} {{ w - 7 }} {{ h }} H{{ w }} Z"/>
-          {% elif esya == 'avize' %}
-          <path d="M{{ w * 0.5 - 0.6 }} 0 h1.2 v11 h-1.2 Z M{{ w * 0.5 - 9 }} 19 L{{ w * 0.5 - 4 }} 11 h8 L{{ w * 0.5 + 9 }} 19 Z"/>
-          {% elif esya == 'cicek' %}
-          <path d="M9 {{ h }} l-2 -10 h14 l-2 10 Z M14 {{ h - 10 }} C5 {{ h - 16 }} 5 {{ h - 25 }} 8 {{ h - 28 }} C12 {{ h - 24 }} 13 {{ h - 20 }} 14 {{ h - 15 }} C15 {{ h - 24 }} 18 {{ h - 29 }} 23 {{ h - 31 }} C24 {{ h - 23 }} 20 {{ h - 15 }} 14 {{ h - 10 }} Z"/>
-          {% elif esya == 'kedi' %}
-          <path d="M{{ w - 24 }} {{ h }} c-1 -9 2 -13 5 -15 l-1 -8 l4 3 h4 l4 -3 v8 c3 4 4 9 3 15 Z"/>
-          {% elif esya == 'raf' %}
-          <path d="M8 16 h24 v2 h-24 Z M10 6 h3 v10 h-3 Z M14 8 h4 v8 h-4 Z M19 5 h3 v11 h-3 Z M25 9 h4 v7 h-4 Z"/>
-          {% endif %}
-        </g>
-      </g>
-      {% if w > 80 %}
-      <path class="dograma" d="M{{ x + w / 3 }} {{ y }} v{{ h }} M{{ x + 2 * w / 3 }} {{ y }} v{{ h }}"/>
-      {% else %}
-      <path class="dograma" d="M{{ x + w / 2 }} {{ y }} v{{ h }}"/>
-      <rect class="denizlik" x="{{ x - 4 }}" y="{{ y + h }}" width="{{ w + 8 }}" height="4"/>
-      {% endif %}
-      <rect class="dograma" x="{{ x }}" y="{{ y }}" width="{{ w }}" height="{{ h }}"/>
-    </g>
-    {% endmacro %}
-
-    {% set esyalar = {
-      4: ('avize', 'perde', 'cicek'),
-      3: ('perde', 'raf', 'kedi'),
-      2: ('cicek', 'avize', 'perde'),
-      1: ('kedi', 'perde', 'avize'),
-    } %}
-    {% for kat in (4, 3, 2, 1) %}
-      {% set y = 72 + (4 - kat) * 82 %}
-      {{ oda(80, y + 6, 50, 46, kat, 0, esyalar[kat][0]) }}
-      {{ oda(160, y, 100, 62, kat, 1, esyalar[kat][1]) }}
-      {{ oda(290, y + 6, 50, 46, kat, 2, esyalar[kat][2]) }}
-      <path class="korkuluk" d="M150 {{ y + 38 }} H270 {% for i in range(13) %}M{{ 150 + i * 10 }} {{ y + 38 }} v24 {% endfor %}"/>
-      <rect class="silme" x="146" y="{{ y + 62 }}" width="128" height="6"/>
-    {% endfor %}
-
-    {# Zemin kat #}
-    <rect class="silme" x="60" y="394" width="300" height="4"/>
-    {{ oda(80, 414, 50, 42, 0, 0, 'perde') }}
-    {{ oda(290, 414, 50, 42, 0, 2, 'raf') }}
-
-    {# Giriş kapısı ve lambası #}
-    <rect class="kapi-kasa" x="178" y="418" width="64" height="72"/>
-    <rect class="kapi-cam" x="183" y="423" width="26" height="60"/>
-    <rect class="kapi-cam" x="211" y="423" width="26" height="60"/>
-    <path class="kapi-kol" d="M206 450 v12 M214 450 v12"/>
-    <g class="lamba">
-      <path d="M202 413 H218 L262 490 H158 Z" fill="url(#huzme)"/>
-      <ellipse cx="210" cy="412" rx="58" ry="34" fill="url(#hale)"/>
-      <ellipse cx="210" cy="496" rx="92" ry="13" fill="url(#hale)"/>
-    </g>
-    <rect class="silme" x="162" y="400" width="96" height="7"/>
-    <path class="armatur" d="M201 407 h18 l-3 6 h-12 Z"/>
-    <path class="ampul lamba" d="M203 412 h14 a7 5 0 0 1 -14 0 Z"/>
-    <path class="basamak" d="M170 490 h80 v5 h-80 Z"/>
-  </svg>
-
-  <div class="giris-alani">
+{% extends "giris_sahne.html" %}
+{% block form %}
     <form method="post" action="/login" class="giris">
       <h1>ApartIo</h1>
       <p class="alt">Site Yönetimi</p>
       <p class="uyari" role="alert"{% if not error %} hidden{% endif %}>{{ error or '' }}</p>
-      <label for="email">E-posta</label>
-      <input id="email" type="email" name="email" autocomplete="username" required autofocus>
+      <label for="email">E-posta veya telefon</label>
+      <input id="email" type="text" name="email" inputmode="email" autocapitalize="none" autocomplete="username" required autofocus>
       <label for="password">Parola</label>
       <input id="password" type="password" name="password" autocomplete="current-password" required>
       <button type="submit">Giriş Yap</button>
     </form>
-  </div>
-</main>
-<script src="/static/login.js"></script>
-</body>
-</html>
+{% endblock %}

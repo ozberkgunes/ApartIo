@@ -11,8 +11,8 @@
           <input type="text" class="form-control" name="full_name" value="{{ edit_user.full_name if edit_user else '' }}" required>
         </div>
         <div class="mb-3">
-          <label class="form-label">E-posta</label>
-          <input type="email" class="form-control" name="email" value="{{ edit_user.email if edit_user else '' }}" required>
+          <label class="form-label">E-posta (isteğe bağlı)</label>
+          <input type="email" class="form-control" name="email" value="{{ (edit_user.email or '') if edit_user else '' }}">
         </div>
         <div class="mb-3">
           <label class="form-label">Telefon</label>
@@ -36,8 +36,9 @@
           </select>
         </div>
         <div class="mb-3">
-          <label class="form-label">Parola {{ '(boş bırakılırsa değişmez)' if edit_user }}</label>
-          <input type="password" class="form-control" name="password" {{ 'required' if not edit_user }}>
+          <label class="form-label">Parola (isteğe bağlı)</label>
+          <input type="password" class="form-control" name="password" minlength="8" autocomplete="new-password">
+          <div class="form-text">{{ 'Boş bırakılırsa değişmez.' if edit_user else 'Boş bırakın; kişi davet bağlantısıyla kendi parolasını belirlesin.' }}</div>
         </div>
         <button type="submit" class="btn btn-primary">Kaydet</button>
         <a href="/users" class="btn btn-outline-secondary">İptal</a>

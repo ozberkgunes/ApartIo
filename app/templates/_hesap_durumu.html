@@ -1,0 +1,7 @@
+{# u: User #}
+{% set durum = u.account_status %}
+{% if durum == 'ready' %}<span class="badge text-bg-success">Hesabı açık</span>
+{% elif durum == 'invited' %}<span class="badge text-bg-info">Davet bekliyor · {{ u.invite_expires_at.strftime('%d.%m.%Y') }}</span>
+{% elif durum == 'expired' %}<span class="badge text-bg-warning">Davetin süresi doldu</span>
+{% elif durum == 'none' %}<span class="badge text-bg-secondary">Davet edilmedi</span>
+{% else %}<span class="badge text-bg-danger">Pasif</span>{% endif %}

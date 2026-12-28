@@ -9,6 +9,7 @@ from .. import models, scoping
 from ..auth import require_role
 from ..database import get_db
 from ..models import ROLE_BUILDING_MANAGER, ROLE_SITE_MANAGER
+from ..services.people import build_cells, save_cells
 from ..templating import templates
 
 router = APIRouter()
@@ -45,10 +46,82 @@ def list_residents(
             "occupancies": occupancies,
             "apartments": apartments,
             "residents": residents,
+            "uninvited": sum(
+                1 for u in {o.user_id: o.user for o in occupancies}.values()
+                if u.account_status in ("none", "expired")
+            ),
             "q_filter": q,
             "occ_type_filter": occ_type if occ_type in models.OCC_TYPE_LABELS else "",
         },
     )
+
+
+# ---------- Hızlı giriş: bloğun dairelerine tek tabloda malik/kiracı ----------
+
+async def _large_form(request: Request):
+    # Büyük bloklarda alan sayısı Starlette'in 1000'lik varsayılanını aşar
+    return await request.form(max_fields=20_000)
+
+
+def _quick_page(request, db, user, block, rows, start_date, status_code=200):
+    cells = [c for pair in rows for c in pair]
+    return templates.TemplateResponse(
+        request,
+        "residents/quick.html",
+        {
+            "user": user, "blocks": scoping.scoped_blocks(db, user), "block": block, "rows": rows,
+            "start_date": start_date,
+            "error_count": sum(1 for c in cells if c.error),
+            "question_count": sum(1 for c in cells if c.options),
+        },
+        status_code=status_code,
+    )
+
+
+def _quick_block(db: Session, user: models.User, block_id: int | None) -> models.Block | None:
+    blocks = scoping.scoped_blocks(db, user)
+    if block_id is None:
+        return blocks[0] if blocks else None
+    for block in blocks:
+        if block.id == block_id:
+            return block
+    raise HTTPException(403, "Bu bloğa erişim yetkiniz yok.")
+
+
+@router.get("/residents/quick")
+def quick_entry(
+    request: Request,
+    block_id: int | None = None,
+    user: models.User = Depends(managers_only),
+    db: Session = Depends(get_db),
+):
+    block = _quick_block(db, user, block_id)
+    rows = build_cells(block.apartments, user) if block else []
+    return _quick_page(request, db, user, block, rows, date.today().isoformat())
+
+
+@router.post("/residents/quick")
+def save_quick_entry(
+    request: Request,
+    form=Depends(_large_form),
+    user: models.User = Depends(managers_only),
+    db: Session = Depends(get_db),
+):
+    try:
+        block_id = int(form.get("block_id", ""))
+        start = date.fromisoformat(form.get("start_date", ""))
+    except ValueError:
+        raise HTTPException(400, "Blok veya başlangıç tarihi geçersiz")
+    block = _quick_block(db, user, block_id)
+    rows = build_cells(block.apartments, user)
+    result = save_cells(db, user, rows, form, start)
+    if result is None:
+        return _quick_page(request, db, user, block, rows, start.isoformat(), status_code=422)
+    if not result["placed"]:
+        msg = f"{result['phones']} telefon güncellendi" if result["phones"] else "Değişiklik yok"
+        return RedirectResponse(f"/residents/quick?block_id={block.id}&msg={msg}", status_code=303)
+    msg = f"{block.name}: {result['placed']} kayıt eklendi ({result['created']} yeni kişi)"
+    return RedirectResponse(f"/invites?msg={msg}", status_code=303)
 
 
 @router.post("/residents/add")

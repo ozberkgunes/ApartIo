@@ -4,6 +4,7 @@
   var YANMA_SURESI = 1500; // son kat ~1,1 sn'de yanar (login.css), kalanı görülsün diye
   var sahne = document.querySelector(".sahne");
   var form = sahne.querySelector("form");
+  if (!form) return; // süresi dolmuş davet: form yok
   var dugme = form.querySelector("button");
   var uyari = form.querySelector(".uyari");
   var dugmeYazisi = dugme.textContent;
@@ -13,7 +14,7 @@
     uyari.textContent = mesaj;
     uyari.hidden = false;
     dugme.disabled = false;
-    form.elements.password.select();
+    (form.elements.password || dugme).focus();
   }
 
   form.addEventListener("submit", function (e) {

@@ -4,12 +4,28 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import models
-from ..auth import create_session_token, verify_password
-from ..config import SESSION_COOKIE, SESSION_MAX_AGE
+from ..auth import set_session_cookie, verify_password
+from ..config import SESSION_COOKIE
 from ..database import get_db
+from ..services.people import normalize_phone
 from ..templating import templates
 
 router = APIRouter()
+
+
+def _find_login_user(db: Session, identifier: str, password: str) -> models.User | None:
+    """E-posta ya da telefonla giriş. Aynı telefonu paylaşan hesaplardan yalnız parolası tutan alınır."""
+    identifier = identifier.strip()
+    q = select(models.User).where(models.User.is_active.is_(True))
+    if "@" in identifier:
+        q = q.where(models.User.email == identifier.lower())
+    else:
+        phone = normalize_phone(identifier)
+        if phone is None:
+            return None
+        q = q.where(models.User.phone == phone)
+    matches = [u for u in db.scalars(q) if verify_password(password, u.password_hash)]
+    return matches[0] if len(matches) == 1 else None
 
 
 @router.get("/login")
@@ -24,22 +40,16 @@ def login(
     password: str = Form(...),
     db: Session = Depends(get_db),
 ):
-    user = db.scalar(select(models.User).where(models.User.email == email.strip().lower()))
-    if user is None or not user.is_active or not verify_password(password, user.password_hash):
+    user = _find_login_user(db, email, password)
+    if user is None:
         return templates.TemplateResponse(
             request,
             "login.html",
-            {"user": None, "error": "E-posta veya parola hatalı."},
+            {"user": None, "error": "Giriş bilgileri hatalı."},
             status_code=401,
         )
     response = RedirectResponse("/", status_code=303)
-    response.set_cookie(
-        SESSION_COOKIE,
-        create_session_token(user.id),
-        max_age=SESSION_MAX_AGE,
-        httponly=True,
-        samesite="lax",
-    )
+    set_session_cookie(response, user)
     return response
 
 

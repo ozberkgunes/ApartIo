@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Davetler — ApartIo{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h4 class="mb-0">Davetler</h4>
+  <a href="/residents/quick" class="btn btn-outline-primary">Hızlı Giriş</a>
+</div>
+<div class="card"><div class="card-body">
+  {% if people %}
+  <p class="text-muted">Hesabını henüz açmamış kişiler. Seçtiklerinize birer bağlantı oluşturulur; parolalarını kendileri belirler.</p>
+  <form method="post" action="/invites">
+    <table class="table table-hover align-middle">
+      <thead><tr>
+        <th><input type="checkbox" class="form-check-input" id="tumu" aria-label="Tümünü seç"></th>
+        <th>Ad Soyad</th><th>Daire</th><th>Telefon</th><th>Durum</th>
+      </tr></thead>
+      <tbody>
+        {% for u in people %}
+        <tr>
+          <td><input type="checkbox" class="form-check-input" name="user_ids" value="{{ u.id }}" id="k{{ u.id }}" {{ 'checked' if u.account_status != 'invited' }}></td>
+          <td><label for="k{{ u.id }}">{{ u.full_name }}</label></td>
+          <td>{% for o in u.occupancies if o.end_date is none %}{{ o.apartment.block.name }} No {{ o.apartment.number }}{{ ', ' if not loop.last }}{% else %}{{ u.role_label }}{% endfor %}</td>
+          <td>{{ u.phone or '—' }}</td>
+          <td>{% include "_hesap_durumu.html" %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <button type="submit" class="btn btn-primary" id="olustur">Bağlantı oluştur</button>
+    <span class="text-muted small ms-2">Yeni bağlantı oluşturulunca kişinin eski bağlantısı çalışmaz.</span>
+  </form>
+  {% else %}
+  <p class="mb-0">Davet bekleyen kimse yok. Yeni sakinleri <a href="/residents/quick">Hızlı Giriş</a> ekranından ekleyebilirsiniz.</p>
+  {% endif %}
+</div></div>
+{% endblock %}
+{% block scripts %}
+{% if people %}
+<script>
+  (function () {
+    var tumu = document.getElementById("tumu"), dugme = document.getElementById("olustur");
+    var kutular = Array.from(document.querySelectorAll('input[name="user_ids"]'));
+    function say() {
+      var n = kutular.filter(function (k) { return k.checked; }).length;
+      dugme.textContent = n ? n + " kişi için bağlantı oluştur" : "Bağlantı oluştur";
+      dugme.disabled = !n;
+      tumu.checked = n === kutular.length;
+      tumu.indeterminate = n > 0 && n < kutular.length;
+    }
+    tumu.addEventListener("change", function () { kutular.forEach(function (k) { k.checked = tumu.checked; }); say(); });
+    kutular.forEach(function (k) { k.addEventListener("change", say); });
+    say();
+  })();
+</script>
+{% endif %}
+{% endblock %}
