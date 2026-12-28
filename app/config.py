@@ -1,23 +1,38 @@
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.environ.get("APARTIO_SECRET_KEY", "dev-secret-change-me")
+# Bütün ayarlar tek dosyada: .env (örnek: .env.example). Render'da aynı dosya "Secret Files" ile verilir.
+# Ortamda zaten tanımlı değişken dosyadakini ezer; testler ve systemd buna dayanır.
+for _env_file in (BASE_DIR / ".env", Path("/etc/secrets/.env")):
+    load_dotenv(_env_file, override=False, interpolate=False)
 
-# PostgreSQL ya da (yerel kullanım için) açıkça verilen SQLite. Varsayılan yok: env yüklenmeden çalıştırılan
+SECRET_KEY = os.environ.get("APARTIO_SECRET_KEY") or "dev-secret-change-me"
+if os.environ.get("RENDER") and SECRET_KEY == "dev-secret-change-me":
+    raise RuntimeError("APARTIO_SECRET_KEY tanımlı değil. .env dosyasına ekleyin (openssl rand -hex 32).")
+
+# PostgreSQL ya da (yerel kullanım için) açıkça verilen SQLite. Varsayılan yok: ayarsız çalıştırılan
 # script sessizce başka bir veritabanına yazmasın diye erken ve gürültülü patlar.
-DATABASE_URL = os.environ.get("DATABASE_URL", "")
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 if not DATABASE_URL:
     raise RuntimeError(
-        "DATABASE_URL tanımlı değil. Sunucuda script çalıştırmadan önce:\n"
-        "  cd /projects/ApartIo && set -a && source .env.prod && set +a\n"
-        "Yerelde: export DATABASE_URL=sqlite:///apartio.db"
+        "DATABASE_URL tanımlı değil. .env.example dosyasını .env adıyla kopyalayıp doldurun "
+        "(Render'da: Environment > Secret Files, dosya adı .env)."
     )
-if not DATABASE_URL.startswith(("postgresql://", "postgresql+", "sqlite:///")):
+# Barındırıcılar postgres:// ya da postgresql:// verir; kurulu sürücü psycopg 3
+for _prefix in ("postgres://", "postgresql://"):
+    if DATABASE_URL.startswith(_prefix):
+        DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL.removeprefix(_prefix)
+if not DATABASE_URL.startswith(("postgresql+", "sqlite:///")):
     raise RuntimeError(
         f"DATABASE_URL PostgreSQL ya da sqlite:/// olmalı (verilen: {DATABASE_URL.split(':', 1)[0]}://…)"
     )
+
+# https bilgisini iletmesine güvenilen ara sunucular (davet bağlantıları https:// ile başlasın diye)
+TRUSTED_PROXIES = os.environ.get("FORWARDED_ALLOW_IPS") or "127.0.0.1"
 
 SESSION_COOKIE = "apartio_session"
 SESSION_MAX_AGE = 60 * 60 * 24 * 7  # 7 gün

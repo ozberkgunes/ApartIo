@@ -30,7 +30,7 @@ Demo kullanıcılar (parola: `demo1234`):
 - `blok@apart.io` — Apartman Yöneticisi (A Blok, yalnız seed verisinde)
 - `sakin@apart.io` — Sakin (A Blok, Daire 2, kiracı, yalnız seed verisinde)
 
-> Veritabanı yalnız PostgreSQL'dir; `seed.py` çalıştırmadan önce `DATABASE_URL` set edilmelidir.
+> Veritabanı yalnız PostgreSQL'dir; ayarlar proje klasöründeki `.env` dosyasından okunur: `.env.example` dosyasını `.env` adıyla kopyalayıp doldurun. Render’da aynı dosya Environment > Secret Files altına `.env` adıyla eklenir.
 
 ## Dağıtım (Linux VPS)
 

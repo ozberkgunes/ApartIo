@@ -3,7 +3,9 @@ __pycache__/
 .venv/
 venv/
 uploads/
-.env.prod
+.env
+.env.*
+!.env.example
 .pytest_cache/
 .DS_Store
 

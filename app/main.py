@@ -7,10 +7,11 @@ from fastapi import FastAPI, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from . import models  # noqa: F401 — model tablolarının kaydı için
 from .auth import AuthRedirect
-from .config import REMINDERS_ENABLED
+from .config import REMINDERS_ENABLED, TRUSTED_PROXIES
 from .database import Base, SessionLocal, engine
 from .services import reminders as reminder_service
 from .routers import (
@@ -64,6 +65,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="ApartIo", lifespan=lifespan)
+app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=TRUSTED_PROXIES)
 app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
 
 app.include_router(auth.router)
