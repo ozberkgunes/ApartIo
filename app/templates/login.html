@@ -1,25 +1,31 @@
 <!doctype html>
-<html lang="tr">
+<html lang="tr" data-bs-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Giriş — ApartIo</title>
+  <script src="/static/tema.js"></script>
   <link href="/static/login.css" rel="stylesheet">
 </head>
 <body>
 {# Akşam vakti 5 katlı bir apartman (zemin + 4). Kapı lambası sayfa açılınca yanar; giriş onaylanınca login.js
    sahneye "yandi" sınıfını ekler ve katlar zeminden yukarı doğru aydınlanır (--kat sırayı belirler). #}
 <main class="sahne">
+  {% include "_tema_dugmesi.html" %}
+  <svg class="gokyuzu" viewBox="0 0 300 120" aria-hidden="true">
+    <circle cx="60" cy="52" r="26" class="gunes-daire"/>
+    <path class="bulut" d="M92 84a15 15 0 0 1 3-29.7a23 23 0 0 1 43-6a18 18 0 0 1 28 13.7a11.5 11.5 0 0 1 0 22Z"/>
+  </svg>
   <svg class="bina" viewBox="0 0 420 520" aria-hidden="true">
     <defs>
       <linearGradient id="isik" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#fff0c2"/><stop offset="1" stop-color="#ffc766"/>
       </linearGradient>
       <linearGradient id="huzme" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#ffe2a0" stop-opacity=".75"/><stop offset="1" stop-color="#ffd27a" stop-opacity=".12"/>
+        <stop offset="0" stop-opacity=".75"/><stop offset="1" stop-opacity=".12"/>
       </linearGradient>
       <radialGradient id="hale">
-        <stop offset="0" stop-color="#ffd27a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/>
+        <stop offset="0" stop-opacity=".5"/><stop offset="1" stop-opacity="0"/>
       </radialGradient>
     </defs>
 

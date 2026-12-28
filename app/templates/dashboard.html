@@ -209,15 +209,16 @@
 
 {% block scripts %}
 {% if user.role in ('site_manager', 'building_manager') %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="/static/vendor/chart-4.4.3.umd.min.js"></script>
+<script src="/static/grafik.js"></script>
 <script>
   new Chart(document.getElementById("chartIncomeExpense"), {
     type: "bar",
     data: {
       labels: {{ months | tojson }},
       datasets: [
-        { label: "Gelir", data: {{ income_values | tojson }}, backgroundColor: "#198754" },
-        { label: "Gider", data: {{ expense_values | tojson }}, backgroundColor: "#dc3545" }
+        { label: "Gelir", data: {{ income_values | tojson }}, backgroundColor: RENK.gelir },
+        { label: "Gider", data: {{ expense_values | tojson }}, backgroundColor: RENK.gider }
       ]
     },
     options: { responsive: true, scales: { y: { beginAtZero: true } } }
@@ -232,7 +233,7 @@
           {{ status_counts['partial'] }},
           {{ status_counts['paid'] }}
         ],
-        backgroundColor: ["#dc3545", "#ffc107", "#198754"]
+        backgroundColor: [RENK.bekliyor, RENK.kismi, RENK.odendi]
       }]
     },
     options: { responsive: true }

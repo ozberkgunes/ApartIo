@@ -1,76 +1,87 @@
 <!doctype html>
-<html lang="tr">
+<html lang="tr" data-bs-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}ApartIo{% endblock %}</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdn.datatables.net/2.0.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+  <script src="/static/tema.js"></script>
+  <link href="/static/vendor/bootstrap-5.3.3.min.css" rel="stylesheet">
+  <link href="/static/vendor/datatables-2.0.8.bootstrap5.min.css" rel="stylesheet">
   <link href="/static/custom.css" rel="stylesheet">
 </head>
 <body>
 {% if user %}
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark d-print-none">
+{# Bulunulan sayfa menüde yanar: aktif(...) verilen yollardan biriyse "active" sınıfını ekler. #}
+{% set yol = '/' ~ request.url.path.split('/')[1] %}
+{% macro aktif(yollar) %}{{ 'active' if yol in yollar }}{% endmacro %}
+<nav class="navbar navbar-expand-lg ust-menu d-print-none">
   <div class="container-fluid">
-    <a class="navbar-brand" href="/">ApartIo</a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
+    <a class="navbar-brand" href="/">
+      <svg viewBox="0 0 20 26" aria-hidden="true">
+        <rect x="1" y="1" width="18" height="25" rx="1.5" fill="#64748f"/>
+        <path fill="#ffd27a" d="M4 4h4v3H4zM12 4h4v3h-4zM4 9h4v3H4zM12 9h4v3h-4zM4 14h4v3H4zM12 14h4v3h-4zM7.5 20h5v6h-5z"/>
+      </svg>
+      ApartIo
+    </a>
+    <button class="navbar-toggler" type="button" aria-label="Menüyü aç" data-bs-toggle="collapse" data-bs-target="#navMain">
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse" id="navMain">
       <ul class="navbar-nav me-auto">
-        <li class="nav-item"><a class="nav-link" href="/">Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link {{ aktif(['/']) }}" href="/">Dashboard</a></li>
         {% if user.role in ('site_manager', 'building_manager') %}
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Yapı</a>
+            <a class="nav-link dropdown-toggle {{ aktif(['/sites', '/blocks', '/apartments', '/gas-subscriptions']) }}" href="#" data-bs-toggle="dropdown">Yapı</a>
             <ul class="dropdown-menu">
               {% if user.role == 'site_manager' %}
-                <li><a class="dropdown-item" href="/sites">Siteler</a></li>
+                <li><a class="dropdown-item {{ aktif(['/sites']) }}" href="/sites">Siteler</a></li>
               {% endif %}
-              <li><a class="dropdown-item" href="/blocks">Bloklar</a></li>
-              <li><a class="dropdown-item" href="/apartments">Daireler</a></li>
+              <li><a class="dropdown-item {{ aktif(['/blocks']) }}" href="/blocks">Bloklar</a></li>
+              <li><a class="dropdown-item {{ aktif(['/apartments']) }}" href="/apartments">Daireler</a></li>
               <li><hr class="dropdown-divider"></li>
-              <li><a class="dropdown-item" href="/gas-subscriptions">Doğalgaz Abonelik</a></li>
+              <li><a class="dropdown-item {{ aktif(['/gas-subscriptions']) }}" href="/gas-subscriptions">Doğalgaz Abonelik</a></li>
             </ul>
           </li>
-          <li class="nav-item"><a class="nav-link" href="/residents">Malik / Kiracı</a></li>
+          <li class="nav-item"><a class="nav-link {{ aktif(['/residents']) }}" href="/residents">Malik / Kiracı</a></li>
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Finans</a>
+            <a class="nav-link dropdown-toggle {{ aktif(['/dues', '/debts', '/payments', '/expenses', '/reports']) }}" href="#" data-bs-toggle="dropdown">Finans</a>
             <ul class="dropdown-menu">
-              <li><a class="dropdown-item" href="/dues">Aidatlar</a></li>
-              <li><a class="dropdown-item" href="/debts">Borçlar</a></li>
-              <li><a class="dropdown-item" href="/payments">Tahsilatlar</a></li>
-              <li><a class="dropdown-item" href="/expenses">Giderler</a></li>
+              <li><a class="dropdown-item {{ aktif(['/dues']) }}" href="/dues">Aidatlar</a></li>
+              <li><a class="dropdown-item {{ aktif(['/debts']) }}" href="/debts">Borçlar</a></li>
+              <li><a class="dropdown-item {{ aktif(['/payments']) }}" href="/payments">Tahsilatlar</a></li>
+              <li><a class="dropdown-item {{ aktif(['/expenses']) }}" href="/expenses">Giderler</a></li>
               <li><hr class="dropdown-divider"></li>
-              <li><a class="dropdown-item" href="/reports">Raporlar</a></li>
+              <li><a class="dropdown-item {{ aktif(['/reports']) }}" href="/reports">Raporlar</a></li>
             </ul>
           </li>
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Operasyon</a>
+            <a class="nav-link dropdown-toggle {{ aktif(['/tickets', '/tasks', '/staff']) }}" href="#" data-bs-toggle="dropdown">Operasyon</a>
             <ul class="dropdown-menu">
-              <li><a class="dropdown-item" href="/tickets">Talepler</a></li>
-              <li><a class="dropdown-item" href="/tasks">Görevler / İş Emirleri</a></li>
-              <li><a class="dropdown-item" href="/staff">Personel</a></li>
+              <li><a class="dropdown-item {{ aktif(['/tickets']) }}" href="/tickets">Talepler</a></li>
+              <li><a class="dropdown-item {{ aktif(['/tasks']) }}" href="/tasks">Görevler / İş Emirleri</a></li>
+              <li><a class="dropdown-item {{ aktif(['/staff']) }}" href="/staff">Personel</a></li>
             </ul>
           </li>
-          <li class="nav-item"><a class="nav-link" href="/users">Kullanıcılar</a></li>
+          <li class="nav-item"><a class="nav-link {{ aktif(['/users']) }}" href="/users">Kullanıcılar</a></li>
         {% else %}
-          <li class="nav-item"><a class="nav-link" href="/apartments">Dairem</a></li>
-          <li class="nav-item"><a class="nav-link" href="/debts">Borçlarım</a></li>
-          <li class="nav-item"><a class="nav-link" href="/tickets">Taleplerim</a></li>
+          <li class="nav-item"><a class="nav-link {{ aktif(['/apartments']) }}" href="/apartments">Dairem</a></li>
+          <li class="nav-item"><a class="nav-link {{ aktif(['/debts']) }}" href="/debts">Borçlarım</a></li>
+          <li class="nav-item"><a class="nav-link {{ aktif(['/tickets']) }}" href="/tickets">Taleplerim</a></li>
         {% endif %}
-        <li class="nav-item"><a class="nav-link" href="/messages">Mesajlar</a></li>
-        <li class="nav-item"><a class="nav-link" href="/documents">Belgeler</a></li>
-        <li class="nav-item"><a class="nav-link" href="/announcements">Duyurular</a></li>
+        <li class="nav-item"><a class="nav-link {{ aktif(['/messages']) }}" href="/messages">Mesajlar</a></li>
+        <li class="nav-item"><a class="nav-link {{ aktif(['/documents']) }}" href="/documents">Belgeler</a></li>
+        <li class="nav-item"><a class="nav-link {{ aktif(['/announcements']) }}" href="/announcements">Duyurular</a></li>
       </ul>
-      <a class="nav-link text-light position-relative me-3" href="/notifications" title="Bildirimler">
-        &#128276;
+      {% include "_tema_dugmesi.html" %}
+      <a class="nav-link zil text-light position-relative me-3" href="/notifications" title="Bildirimler" aria-label="Bildirimler"{% if yol == '/notifications' %} aria-current="page"{% endif %}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9ZM10 20a2.2 2.2 0 0 0 4 0"/></svg>
         <span id="notifBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none"></span>
       </a>
       <span class="navbar-text me-3">
         {{ user.full_name }}
         <span class="badge text-bg-secondary ms-1">{{ user.role_label }}</span>
       </span>
-      <a class="btn btn-outline-light btn-sm" href="/logout">Çıkış</a>
+      <a class="btn btn-outline-secondary btn-sm" href="/logout">Çıkış</a>
     </div>
   </div>
 </nav>
@@ -90,14 +101,16 @@
   {% endif %}
   {% block content %}{% endblock %}
 </main>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="https://cdn.datatables.net/2.0.8/js/dataTables.min.js"></script>
-<script src="https://cdn.datatables.net/2.0.8/js/dataTables.bootstrap5.min.js"></script>
+<script src="/static/vendor/bootstrap-5.3.3.bundle.min.js"></script>
+<script src="/static/vendor/jquery-3.7.1.min.js"></script> {# DataTables için gerekli #}
+<script src="/static/vendor/datatables-2.0.8.min.js"></script>
+<script src="/static/vendor/datatables-2.0.8.bootstrap5.min.js"></script>
 <script>
   document.querySelectorAll("table.data-table").forEach(function (t) {
     new DataTable(t, {
       pageLength: 25,
-      language: { url: "https://cdn.datatables.net/plug-ins/2.0.8/i18n/tr.json" }
+      order: [], // sunucunun sıralaması korunur
+      language: { url: "/static/vendor/datatables-2.0.8.tr.json" }
     });
   });
 </script>
