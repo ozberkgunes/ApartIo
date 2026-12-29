@@ -1,0 +1,21 @@
+{# Site / blok süzgeci: bir GET formunun içine konur, seçince form gönderilir. "yer" sayfadan gelir (place_filter.py). #}
+{% if yer.sites | length > 1 %}
+<select class="form-select form-select-sm yer-secimi" name="site_id" aria-label="Site" onchange="if (this.form.block_id) this.form.block_id.value = ''; this.form.requestSubmit()">
+  <option value="">Tüm siteler</option>
+  {% for s in yer.sites %}
+  <option value="{{ s.id }}" {{ 'selected' if yer.site and yer.site.id == s.id }}>{{ s.name }}</option>
+  {% endfor %}
+</select>
+{% endif %}
+{% if yer.blocks | length > 1 %}
+<select class="form-select form-select-sm yer-secimi" name="block_id" aria-label="Blok" onchange="this.form.requestSubmit()">
+  <option value="">Tüm bloklar</option>
+  {% for s in yer.sites if not yer.site or yer.site.id == s.id %}
+  <optgroup label="{{ s.name }}">
+    {% for b in yer.blocks if b.site_id == s.id %}
+    <option value="{{ b.id }}" {{ 'selected' if yer.block and yer.block.id == b.id }}>{{ b.name }}</option>
+    {% endfor %}
+  </optgroup>
+  {% endfor %}
+</select>
+{% endif %}

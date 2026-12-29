@@ -11,6 +11,7 @@ from .. import models, scoping
 from ..auth import require_role
 from ..database import get_db
 from ..models import ROLE_BUILDING_MANAGER, ROLE_SITE_MANAGER
+from ..place_filter import PlaceFilter, place_from_query
 from ..templating import templates
 
 router = APIRouter()
@@ -55,16 +56,24 @@ def reports(
     request: Request,
     start: str = "",
     end: str = "",
+    place: PlaceFilter = Depends(place_from_query),
     user: models.User = Depends(managers_only),
     db: Session = Depends(get_db),
 ):
     start_date, end_date = _parse_range(start, end)
 
-    payments = [p for p in scoping.scoped_payments(db, user) if start_date <= p.paid_at <= end_date]
-    expenses = [
-        e for e in scoping.scoped_expenses(db, user) if start_date <= e.expense_date <= end_date
+    payments = [
+        p for p in scoping.scoped_payments(db, user)
+        if start_date <= p.paid_at <= end_date and place.has_flat(p.debt.apartment)
     ]
-    debts = [d for d in scoping.scoped_debts(db, user) if start_date <= d.due_date <= end_date]
+    expenses = [
+        e for e in scoping.scoped_expenses(db, user)
+        if start_date <= e.expense_date <= end_date and place.has_record(e)
+    ]
+    debts = [
+        d for d in scoping.scoped_debts(db, user)
+        if start_date <= d.due_date <= end_date and place.has_flat(d.apartment)
+    ]
 
     income_total = sum((p.amount for p in payments), Decimal("0"))
     expense_total = sum((e.amount for e in expenses), Decimal("0"))
@@ -89,7 +98,7 @@ def reports(
         expense_by_category[e.category] = expense_by_category.get(e.category, Decimal("0")) + e.amount
 
     debtors = sorted(
-        (a for a in scoping.scoped_apartments(db, user, with_debts=True) if a.open_debt_total > 0),
+        (a for a in scoping.scoped_apartments(db, user, with_debts=True) if a.open_debt_total > 0 and place.has_flat(a)),
         key=lambda a: a.open_debt_total,
         reverse=True,
     )[:10]
@@ -111,6 +120,7 @@ def reports(
             "category_labels": list(expense_by_category.keys()),
             "category_values": [float(v) for v in expense_by_category.values()],
             "debtors": debtors,
+            "yer": place,
             "recent_payments": payments[:10],
         },
     )
@@ -133,6 +143,7 @@ def export_csv(
     kind: str,
     start: str = "",
     end: str = "",
+    place: PlaceFilter = Depends(place_from_query),
     user: models.User = Depends(managers_only),
     db: Session = Depends(get_db),
 ):
@@ -143,7 +154,7 @@ def export_csv(
             [d.apartment.label, d.description, f"{d.amount:.2f}", f"{d.paid_amount:.2f}",
              f"{d.remaining:.2f}", d.due_date.isoformat(), d.status_label]
             for d in scoping.scoped_debts(db, user)
-            if start_date <= d.due_date <= end_date
+            if start_date <= d.due_date <= end_date and place.has_flat(d.apartment)
         ]
         return _csv_response(
             "borclar.csv",
@@ -155,7 +166,7 @@ def export_csv(
             [p.paid_at.isoformat(), p.debt.apartment.label, p.debt.description,
              f"{p.amount:.2f}", p.method_label]
             for p in scoping.scoped_payments(db, user)
-            if start_date <= p.paid_at <= end_date
+            if start_date <= p.paid_at <= end_date and place.has_flat(p.debt.apartment)
         ]
         return _csv_response(
             "tahsilatlar.csv", ["Tarih", "Daire", "Borç", "Tutar", "Yöntem"], rows
@@ -165,7 +176,7 @@ def export_csv(
             [e.expense_date.isoformat(), e.scope_label, e.category,
              f"{e.amount:.2f}", e.description or ""]
             for e in scoping.scoped_expenses(db, user)
-            if start_date <= e.expense_date <= end_date
+            if start_date <= e.expense_date <= end_date and place.has_record(e)
         ]
         return _csv_response(
             "giderler.csv", ["Tarih", "Kapsam", "Kategori", "Tutar", "Açıklama"], rows

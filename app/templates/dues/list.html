@@ -1,7 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Aidatlar — ApartIo{% endblock %}
+{% block title %}Aidatlar — Apartio{% endblock %}
 {% block content %}
-<h4 class="mb-3">Aidat Yönetimi</h4>
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h4 class="mb-0">Aidat Yönetimi</h4>
+  <form method="get" action="/dues" class="d-flex gap-1 flex-wrap">{% include "_yer_secimi.html" %}</form>
+</div>
 
 {% for sp in surcharge_proposals %}
 <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2">

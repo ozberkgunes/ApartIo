@@ -1,0 +1,90 @@
+{# Kullanıcı ekleme ve düzenleme penceresinin içeriği (tam sayfa değil, bkz. static/pencere.js) #}
+<form method="post" action="{{ '/users/' ~ edit_user.id ~ '/edit' if edit_user else '/users/new' }}" class="d-contents">
+  <div class="modal-header">
+    <h5 class="modal-title" id="pencereBaslik">{{ 'Kullanıcı Düzenle' if edit_user else 'Yeni Kullanıcı' }}</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+  </div>
+  <div class="modal-body">
+    <div class="mb-3">
+      <label class="form-label">Ad Soyad</label>
+      <input type="text" class="form-control" name="full_name" value="{{ edit_user.full_name if edit_user else '' }}" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">E-posta (isteğe bağlı)</label>
+      <input type="email" class="form-control" name="email" value="{{ (edit_user.email or '') if edit_user else '' }}">
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Telefon</label>
+      <input type="text" class="form-control" name="phone" value="{{ edit_user.phone or '' if edit_user else '' }}">
+    </div>
+    {% if is_self %}
+    <input type="hidden" name="role" value="{{ user.role }}">
+    {% else %}
+    <div class="mb-3">
+      <label class="form-label" for="roleSelect">Rol</label>
+      <select class="form-select" name="role" id="roleSelect" required>
+        {% for value, label in roles.items() %}
+          <option value="{{ value }}" {{ 'selected' if (edit_user.role if edit_user else 'resident') == value }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="mb-3" data-rol="building_manager">
+      <label class="form-label" for="blockSelect">Sorumlu Blok</label>
+      <select class="form-select" name="block_id" id="blockSelect">
+        <option value="">— Seçiniz —</option>
+        {% for b in blocks %}
+          <option value="{{ b.id }}" {{ 'selected' if edit_user and edit_user.block_id == b.id }}>{{ b.full_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% if sites | length > 1 %}
+    <div class="mb-3" data-rol="resident">
+      <label class="form-label" for="siteSelect">Site</label>
+      <select class="form-select" name="site_id" id="siteSelect">
+        <option value="">— Seçiniz —</option>
+        {% for s in sites %}
+          <option value="{{ s.id }}" {{ 'selected' if edit_user and edit_user.site_id == s.id }}>{{ s.name }}</option>
+        {% endfor %}
+      </select>
+      <div class="form-text">Kişi bir daireye yazılana kadar bu sitenin listesinde görünür.</div>
+    </div>
+    {% endif %}
+    {% endif %}
+    {% if user.is_superadmin %}
+    <fieldset class="mb-3" {% if not is_self %}data-rol="site_manager"{% endif %}>
+      <legend class="form-label fs-6">Yönettiği siteler</legend>
+      {% for s in sites %}
+      <div class="form-check">
+        <input type="checkbox" class="form-check-input" name="site_ids" value="{{ s.id }}" id="site{{ s.id }}" {{ 'checked' if s.id in assigned }}>
+        <label class="form-check-label" for="site{{ s.id }}">{{ s.name }}</label>
+      </div>
+      {% else %}
+      <div class="form-text">Henüz site yok.</div>
+      {% endfor %}
+      {% if is_self %}<div class="form-text">Bütün siteleri zaten görürsünüz. İşaretli sitelerin bildirimleri size gelir, sakinleri size mesaj yazabilir.</div>{% endif %}
+      {% if user.is_owner and not is_self %}
+      <div class="form-check mt-3">
+        <input type="checkbox" class="form-check-input" name="superadmin" value="1" id="superadmin" {{ 'checked' if edit_user and edit_user.is_superadmin }}>
+        <label class="form-check-label" for="superadmin">Süper yönetici</label>
+        <div class="form-text">Bütün siteleri görür, yönetici atar, parola belirler. Bu yetkiyi yalnız siz verip geri alabilirsiniz.</div>
+      </div>
+      {% elif edit_user and edit_user.is_superadmin and not is_self %}
+      <input type="hidden" name="superadmin" value="1">
+      {% endif %}
+    </fieldset>
+    <div class="mb-3">
+      <label class="form-label" for="password">Parola (isteğe bağlı)</label>
+      <input type="password" class="form-control" name="password" id="password" minlength="8" autocomplete="new-password">
+      <div class="form-text">{{ 'Boş bırakılırsa değişmez.' if edit_user else 'Boş bırakın; kişi davet bağlantısıyla kendi parolasını belirlesin.' }}</div>
+    </div>
+    {% elif is_self %}
+    <p class="form-text">Parolanızı <a href="/hesabim">Hesabım</a> sayfasından değiştirirsiniz.</p>
+    {% else %}
+    <p class="form-text">Parolasını kişi kendisi belirler: Kullanıcılar listesindeki {{ '“Parola bağlantısı”' if edit_user and edit_user.password_hash else '“Davet et”' }} düğmesiyle bağlantı gönderin.</p>
+    {% endif %}
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+    <button type="submit" class="btn btn-primary">Kaydet</button>
+  </div>
+</form>

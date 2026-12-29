@@ -1,7 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Giderler — ApartIo{% endblock %}
+{% block title %}Giderler — Apartio{% endblock %}
 {% block content %}
-<h4 class="mb-3">Gider Yönetimi</h4>
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h4 class="mb-0">Gider Yönetimi</h4>
+  <form method="get" action="/expenses" class="d-flex gap-1 flex-wrap">{% include "_yer_secimi.html" %}</form>
+</div>
 <div class="row g-3">
   <div class="col-lg-4">
     <div class="card"><div class="card-body">
@@ -45,6 +48,7 @@
   </div>
   <div class="col-lg-8">
     <div class="card"><div class="card-body">
+      {% if yer.block %}<p class="text-muted small">Yalnız {{ yer.label }} için girilen giderler. Tüm siteye girilenler bu listede yer almaz.</p>{% endif %}
       <table class="table table-hover align-middle data-table">
         <thead>
           <tr><th>Tarih</th><th>Kapsam</th><th>Kategori</th><th class="text-end">Tutar</th><th>Açıklama</th>{% if user.role == 'site_manager' %}<th></th>{% endif %}</tr>

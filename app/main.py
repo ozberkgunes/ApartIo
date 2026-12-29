@@ -79,7 +79,7 @@ class CachedStaticFiles(StaticFiles):
         return response
 
 
-app = FastAPI(title="ApartIo", lifespan=lifespan)
+app = FastAPI(title="Apartio", lifespan=lifespan)
 app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=6)
 app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=TRUSTED_PROXIES)
 app.mount("/static", CachedStaticFiles(directory=str(Path(__file__).parent / "static")), name="static")

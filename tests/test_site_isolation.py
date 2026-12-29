@@ -15,6 +15,7 @@ PW = hash_password("test1234")
 
 def login(client, user, password="test1234"):
     client.cookies.clear()
+    client.headers["X-Pencere"] = "1"  # pencere içerikleri de denetlensin
     r = client.post("/login", data={"email": user.email, "password": password}, follow_redirects=False)
     assert r.status_code == 303
 
@@ -61,6 +62,7 @@ def world(db_session, seed_data):
         "announcement": models.Announcement(site_id=site.id, title="GIZLI-duyuru", body="x", created_by=chief.id),
         "document": models.Document(site_id=site.id, title="GIZLI-belge", original_name="x", stored_name="yok", is_public=True),
     }
+    rows["photo"] = models.TicketPhoto(ticket_id=ticket.id, stored_name="yok", size=1)
     db.add_all(rows.values())
     db.commit()
     return {"site": site, "block": block, "empty": empty, "flat": flat, "free": free, "chief": chief, "blocker": blocker,
@@ -103,6 +105,7 @@ FOREIGN = [
     ("POST", "/tickets/{ticket_id}/status", "ticket", {"status": "closed"}),
     ("POST", "/tickets/{ticket_id}/comment", "ticket", {"body": "x"}),
     ("POST", "/tickets/{ticket_id}/workorder", "ticket", {}),
+    ("GET", "/ticket-photos/{photo_id}", "photo", {}),
     ("POST", "/staff/{staff_id}/toggle", "staff", {}),
     ("POST", "/tasks/{work_order_id}/status", "work", {"status": "done"}),
     ("POST", "/tasks/{work_order_id}/delete", "work", {}),
@@ -218,7 +221,7 @@ def test_own_site_manager_and_superadmin_reach_everything(client, db_session, se
     for actor in (world["chief"], boss):
         login(client, actor)
         for method, path, key, _ in FOREIGN:
-            if method == "GET" and key not in ("document", "chief"):
+            if method == "GET" and key not in ("document", "chief", "photo"):
                 url = path[: path.index("{")] + str(world[key].id) + path[path.index("}") + 1:]
                 assert client.get(url).status_code == 200, (actor.email, url)
         for page in PAGES:

@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -10,6 +11,7 @@ from .. import models, scoping
 from ..auth import get_current_user, require_role
 from ..database import get_db
 from ..models import OWNER_BILLED_CATEGORIES, ROLE_BUILDING_MANAGER, ROLE_SITE_MANAGER
+from ..place_filter import PlaceFilter, place_from_form, place_from_query
 from ..services import finance as finance_service
 from ..services import notify as notify_service
 from ..templating import templates
@@ -39,10 +41,11 @@ def list_debts(
     category: str = "",
     timing: str = "",
     q: str = "",
+    place: PlaceFilter = Depends(place_from_query),
     user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    debts = scoping.scoped_debts(db, user)
+    debts = [d for d in scoping.scoped_debts(db, user) if place.has_flat(d.apartment)]
     if status in models.DEBT_STATUS_LABELS:
         debts = [d for d in debts if d.status == status]
     if category in models.DEBT_CATEGORY_LABELS:
@@ -72,6 +75,7 @@ def list_debts(
             "category_labels": models.DEBT_CATEGORY_LABELS,
             "scope_options": options,
             "late_fees": late_fees,
+            "yer": place,
         },
     )
 
@@ -186,12 +190,13 @@ def create_bulk_debts(
 
 @router.post("/debts/late-fees/apply")
 def apply_late_fees_bulk(
+    place: PlaceFilter = Depends(place_from_form),
     user: models.User = Depends(managers_only),
     db: Session = Depends(get_db),
 ):
     # Yöneticinin kendi oturduğu ama yönetmediği daireler işleme girmez
     managed = {b.id for b in scoping.scoped_blocks(db, user)}
-    debts = [d for d in scoping.scoped_debts(db, user) if d.apartment.block_id in managed]
+    debts = [d for d in scoping.scoped_debts(db, user) if d.apartment.block_id in managed and place.has_flat(d.apartment)]
     created = finance_service.apply_late_fees(db, debts)
     responsible_ids = {
         uid
@@ -207,9 +212,9 @@ def apply_late_fees_bulk(
             link="/debts",
         )
     if not created:
-        return RedirectResponse("/debts?msg=Tahakkuk edilecek gecikme tazminatı yok", status_code=303)
+        return RedirectResponse(f"/debts?{urlencode(place.params)}&msg=Tahakkuk edilecek gecikme tazminatı yok", status_code=303)
     return RedirectResponse(
-        f"/debts?msg={len(created)} borca gecikme tazminatı tahakkuk ettirildi", status_code=303
+        f"/debts?{urlencode(place.params)}&msg={len(created)} borca gecikme tazminatı tahakkuk ettirildi", status_code=303
     )
 
 
@@ -371,13 +376,14 @@ def list_payments(
     start: str = "",
     end: str = "",
     sort: str = "",
+    place: PlaceFilter = Depends(place_from_query),
     user: models.User = Depends(managers_only),
     db: Session = Depends(get_db),
 ):
     start_date, end_date = _parse_date(start), _parse_date(end)
     if start_date and end_date and start_date > end_date:
         start_date, end_date = end_date, start_date
-    payments = scoping.scoped_payments(db, user)
+    payments = [p for p in scoping.scoped_payments(db, user) if place.has_flat(p.debt.apartment)]
     if start_date:
         payments = [p for p in payments if p.paid_at >= start_date]
     if end_date:
@@ -396,6 +402,7 @@ def list_payments(
             "start": start,
             "end": end,
             "sort": sort,
+            "yer": place,
         },
     )
 
@@ -423,15 +430,16 @@ def delete_payment(
 @router.get("/expenses")
 def list_expenses(
     request: Request,
+    place: PlaceFilter = Depends(place_from_query),
     user: models.User = Depends(managers_only),
     db: Session = Depends(get_db),
 ):
-    expenses = scoping.scoped_expenses(db, user)
+    expenses = [e for e in scoping.scoped_expenses(db, user) if place.has_record(e)]
     options = scope_options(db, user) if user.role == ROLE_SITE_MANAGER else []
     return templates.TemplateResponse(
         request,
         "finance/expenses.html",
-        {"user": user, "expenses": expenses, "scope_options": options},
+        {"user": user, "expenses": expenses, "scope_options": options, "yer": place},
     )
 
 

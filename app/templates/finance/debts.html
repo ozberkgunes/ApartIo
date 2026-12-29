@@ -1,24 +1,25 @@
 {% extends "base.html" %}
-{% block title %}Borçlar — ApartIo{% endblock %}
+{% block title %}Borçlar — Apartio{% endblock %}
 {% block content %}
+{% set suz = dict(yer.params, status=status_filter, category=category_filter, timing=timing_filter, q=q_filter) %}
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
   <h4 class="mb-0">{{ 'Borçlar' if user.role != 'resident' else 'Borçlarım' }}</h4>
   <div class="d-flex gap-2 flex-wrap">
     <div class="btn-group">
-      <a href="/debts?status={{ status_filter }}&category={{ category_filter }}&q={{ q_filter | urlencode }}" class="btn btn-sm {{ 'btn-secondary' if not timing_filter else 'btn-outline-secondary' }}">Tümü</a>
-      <a href="/debts?status={{ status_filter }}&category={{ category_filter }}&timing=active&q={{ q_filter | urlencode }}" class="btn btn-sm {{ 'btn-dark' if timing_filter == 'active' else 'btn-outline-dark' }}">Aktif Borçlar</a>
-      <a href="/debts?status={{ status_filter }}&category={{ category_filter }}&timing=future&q={{ q_filter | urlencode }}" class="btn btn-sm {{ 'btn-info' if timing_filter == 'future' else 'btn-outline-info' }}">İleri Tarihli</a>
+      <a href="/debts?{{ dict(suz, timing='') | urlencode }}" class="btn btn-sm {{ 'btn-secondary' if not timing_filter else 'btn-outline-secondary' }}">Tümü</a>
+      <a href="/debts?{{ dict(suz, timing='active') | urlencode }}" class="btn btn-sm {{ 'btn-dark' if timing_filter == 'active' else 'btn-outline-dark' }}">Aktif Borçlar</a>
+      <a href="/debts?{{ dict(suz, timing='future') | urlencode }}" class="btn btn-sm {{ 'btn-info' if timing_filter == 'future' else 'btn-outline-info' }}">İleri Tarihli</a>
     </div>
     <div class="btn-group">
-      <a href="/debts?category={{ category_filter }}&timing={{ timing_filter }}&q={{ q_filter | urlencode }}" class="btn btn-sm {{ 'btn-secondary' if not status_filter else 'btn-outline-secondary' }}">Tümü</a>
-      <a href="/debts?status=pending&category={{ category_filter }}&timing={{ timing_filter }}&q={{ q_filter | urlencode }}" class="btn btn-sm {{ 'btn-danger' if status_filter == 'pending' else 'btn-outline-danger' }}">Bekleyen</a>
-      <a href="/debts?status=partial&category={{ category_filter }}&timing={{ timing_filter }}&q={{ q_filter | urlencode }}" class="btn btn-sm {{ 'btn-warning' if status_filter == 'partial' else 'btn-outline-warning' }}">Kısmi</a>
-      <a href="/debts?status=paid&category={{ category_filter }}&timing={{ timing_filter }}&q={{ q_filter | urlencode }}" class="btn btn-sm {{ 'btn-success' if status_filter == 'paid' else 'btn-outline-success' }}">Ödenen</a>
+      <a href="/debts?{{ dict(suz, status='') | urlencode }}" class="btn btn-sm {{ 'btn-secondary' if not status_filter else 'btn-outline-secondary' }}">Tümü</a>
+      <a href="/debts?{{ dict(suz, status='pending') | urlencode }}" class="btn btn-sm {{ 'btn-danger' if status_filter == 'pending' else 'btn-outline-danger' }}">Bekleyen</a>
+      <a href="/debts?{{ dict(suz, status='partial') | urlencode }}" class="btn btn-sm {{ 'btn-warning' if status_filter == 'partial' else 'btn-outline-warning' }}">Kısmi</a>
+      <a href="/debts?{{ dict(suz, status='paid') | urlencode }}" class="btn btn-sm {{ 'btn-success' if status_filter == 'paid' else 'btn-outline-success' }}">Ödenen</a>
     </div>
     <div class="btn-group">
-      <a href="/debts?status={{ status_filter }}&timing={{ timing_filter }}&q={{ q_filter | urlencode }}" class="btn btn-sm {{ 'btn-secondary' if not category_filter else 'btn-outline-secondary' }}">Tüm Kategoriler</a>
+      <a href="/debts?{{ dict(suz, category='') | urlencode }}" class="btn btn-sm {{ 'btn-secondary' if not category_filter else 'btn-outline-secondary' }}">Tüm Kategoriler</a>
       {% for key, label in category_labels.items() %}
-      <a href="/debts?status={{ status_filter }}&category={{ key }}&timing={{ timing_filter }}&q={{ q_filter | urlencode }}" class="btn btn-sm {{ 'btn-primary' if category_filter == key else 'btn-outline-primary' }}">{{ label }}</a>
+      <a href="/debts?{{ dict(suz, category=key) | urlencode }}" class="btn btn-sm {{ 'btn-primary' if category_filter == key else 'btn-outline-primary' }}">{{ label }}</a>
       {% endfor %}
     </div>
     {% if user.role in ('site_manager', 'building_manager') %}
@@ -26,12 +27,14 @@
       <input type="hidden" name="status" value="{{ status_filter }}">
       <input type="hidden" name="category" value="{{ category_filter }}">
       <input type="hidden" name="timing" value="{{ timing_filter }}">
+      {% include "_yer_secimi.html" %}
       <input type="text" class="form-control form-control-sm" name="q" value="{{ q_filter }}"
              placeholder="İsim veya daire ara">
       <button class="btn btn-sm btn-outline-primary">Ara</button>
     </form>
     <form method="post" action="/debts/late-fees/apply"
-          onsubmit="return confirm('Kapsamınızdaki vadesi geçmiş tüm borçlara birikmiş gecikme tazminatı (KMK m.20, aylık %5) tahakkuk ettirilecek. Devam edilsin mi?')">
+          onsubmit="return confirm({{ (yer.label or 'Kapsamınız') | tojson | forceescape }} + ': vadesi geçmiş tüm borçlara birikmiş gecikme tazminatı (KMK m.20, aylık %5) tahakkuk ettirilecek. Devam edilsin mi?')">
+      {% for ad, deger in yer.params.items() %}<input type="hidden" name="{{ ad }}" value="{{ deger }}">{% endfor %}
       <button class="btn btn-sm btn-outline-danger" title="Vadesi geçen borçlara aylık %5 gecikme tazminatı keser">
         Gecikme Tazminatı Tahakkuk Et
       </button>

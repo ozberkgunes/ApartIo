@@ -2,7 +2,7 @@
 {% from "yasal/_bilgi.html" import bilgi %}
 {% block baslik %}KVKK Aydınlatma Metni{% endblock %}
 {% block metin %}
-<p>Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu’nun (KVKK) 10. maddesi uyarınca, site ve apartman yönetimi için kullanılan ApartIo sisteminde işlenen kişisel verileriniz hakkında sizi bilgilendirir.</p>
+<p>Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu’nun (KVKK) 10. maddesi uyarınca, site ve apartman yönetimi için kullanılan Apartio sisteminde işlenen kişisel verileriniz hakkında sizi bilgilendirir.</p>
 
 <h5 class="mt-4">1. Veri sorumlusu</h5>
 <p>{{ bilgi(sorumlu.unvan, 'veri sorumlusunun unvanı') }}<br>
@@ -23,7 +23,7 @@ E-posta: {{ bilgi(sorumlu.eposta, 'e-posta') }}</p>
     <tr><td><strong>Finans:</strong> aidat ve diğer borçlar, gecikme tazminatı, ödemeler ve ödeme yöntemi</td>
         <td>Kat Mülkiyeti Kanunu’na göre giderlerin toplanması, hesap verilmesi, alacağın takibi</td>
         <td>Kanunlarda öngörülme (a), hukuki yükümlülük (ç), bir hakkın tesisi ve korunması (e)</td></tr>
-    <tr><td><strong>Talep ve yazışma:</strong> arıza ve istek kayıtları, yorumlar, mesajlar, yüklenen belgeler</td>
+    <tr><td><strong>Talep ve yazışma:</strong> arıza ve istek kayıtları, eklediğiniz fotoğraflar, yorumlar, mesajlar, yüklenen belgeler</td>
         <td>Taleplerin sonuçlandırılması, yönetimle yazışma</td>
         <td>Meşru menfaat (f), bir hakkın tesisi ve korunması (e)</td></tr>
     <tr><td><strong>Güvenlik:</strong> parolanın geri çevrilemeyen özeti, oturum çerezi, hatalı giriş denemeleri, sunucu erişim kayıtlarındaki IP adresi</td>
@@ -35,14 +35,14 @@ E-posta: {{ bilgi(sorumlu.eposta, 'e-posta') }}</p>
   </tbody>
 </table>
 </div>
-<p>Sistem sağlık, din, biyometrik veri gibi özel nitelikli kişisel veri istemez. Talep ve mesajlarınıza bu tür bilgileri yazmamanızı rica ederiz.</p>
+<p>Sistem sağlık, din, biyometrik veri gibi özel nitelikli kişisel veri istemez. Talep ve mesajlarınıza bu tür bilgileri yazmamanızı, fotoğraflarda kişilerin görünmemesine dikkat etmenizi rica ederiz. Fotoğraftaki konum gibi gizli bilgiler kaydedilmeden silinir.</p>
 
 <h5 class="mt-4">3. Nasıl toplanır?</h5>
 <p>Verileriniz; site yönetiminin elindeki malik ve kiracı kayıtlarından yöneticinin girişiyle, sizin sisteme yazdıklarınızdan ve sistemi kullanırken kendiliğinden oluşan güvenlik kayıtlarından, elektronik ortamda toplanır.</p>
 
 <h5 class="mt-4">4. Kimlere aktarılır?</h5>
 <ul>
-  <li><strong>Yöneticiler:</strong> Site yöneticisi kendi sitesinin, apartman yöneticisi sorumlu olduğu bloğun kayıtlarını görür. Sistemi işleten süper yönetici bütün sitelerin kayıtlarına erişebilir. Aynı dairenin maliki ve kiracısı, birbirinin adını ve dairenin borç ve ödeme kayıtlarını görür; başka dairelerin sakinleri göremez. Mesajları yalnız gönderen ve alan görür.</li>
+  <li><strong>Yöneticiler:</strong> Site yöneticisi kendi sitesinin, apartman yöneticisi sorumlu olduğu bloğun kayıtlarını görür. Sistemi işleten süper yönetici bütün sitelerin kayıtlarına erişebilir. Aynı dairenin maliki ve kiracısı, birbirinin adını, dairenin borç ve ödeme kayıtlarını, daire için açılan talepleri ve fotoğraflarını görür; başka dairelerin sakinleri göremez. Mesajları yalnız gönderen ve alan görür.</li>
   <li><strong>Barındırma hizmeti:</strong> Veriler şu hizmet sağlayıcının sunucusunda durur: {{ bilgi(sorumlu.sunucu, 'sunucu firması ve ülke') }}. Sunucu yurt dışındaysa aktarım KVKK’nın 9. maddesindeki şartlara uygun yapılır.</li>
   <li><strong>WhatsApp:</strong> Yönetici davet bağlantınızı WhatsApp ile göndermeyi seçerse telefon numaranız ve adınızın geçtiği mesaj bu hizmete iletilir.</li>
   <li><strong>Yetkili kurumlar:</strong> Kanunun gerektirdiği hallerde mahkemeler, icra daireleri ve yetkili kamu kurumları.</li>

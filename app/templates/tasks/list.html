@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Görevler — ApartIo{% endblock %}
+{% block title %}Görevler — Apartio{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h4 class="mb-0">Görev / İş Emri Yönetimi</h4>
@@ -61,7 +61,7 @@
             <td>{{ w.scope_label }}</td>
             <td>{{ w.staff.full_name if w.staff else '—' }}</td>
             <td>{{ w.due_date or '—' }}</td>
-            <td>{% if w.ticket_id %}<a href="/tickets/{{ w.ticket_id }}">#{{ w.ticket_id }}</a>{% else %}—{% endif %}</td>
+            <td>{% if w.ticket_id %}<a href="/tickets/{{ w.ticket_id }}" data-pencere>#{{ w.ticket_id }}</a>{% else %}—{% endif %}</td>
             <td>
               <span class="badge {% if w.status == 'done' %}text-bg-success{% elif w.status == 'in_progress' %}text-bg-warning{% else %}text-bg-danger{% endif %}">
                 {{ w.status_label }}
@@ -97,3 +97,4 @@
   </div>
 </div>
 {% endblock %}
+{% block scripts %}{% include "_pencere.html" %}{% endblock %}

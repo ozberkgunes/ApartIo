@@ -399,6 +399,7 @@ class Ticket(Base):
     apartment: Mapped[Apartment] = relationship()
     creator: Mapped[User] = relationship()
     comments: Mapped[list["TicketComment"]] = relationship(back_populates="ticket")
+    photos: Mapped[list["TicketPhoto"]] = relationship(back_populates="ticket", order_by="TicketPhoto.id")
     work_orders: Mapped[list["WorkOrder"]] = relationship(back_populates="ticket")
 
     @property
@@ -412,6 +413,17 @@ class Ticket(Base):
     @property
     def status_label(self) -> str:
         return TICKET_STATUS_LABELS.get(self.status, self.status)
+
+
+class TicketPhoto(Base):
+    __tablename__ = "ticket_photos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ticket_id: Mapped[int] = mapped_column(ForeignKey("tickets.id"))
+    stored_name: Mapped[str] = mapped_column(String(64))  # uploads/ içindeki dosya
+    size: Mapped[int]
+
+    ticket: Mapped[Ticket] = relationship(back_populates="photos")
 
 
 class TicketComment(Base):

@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Kullanıcılar — ApartIo{% endblock %}
+{% block title %}Kullanıcılar — Apartio{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h4 class="mb-0">Kullanıcılar</h4>
   {% if user.role == 'site_manager' %}
-    <a href="/users/new" class="btn btn-primary">Yeni Kullanıcı</a>
+    <a href="/users/new" data-pencere="yeni" class="btn btn-primary">Yeni Kullanıcı</a>
   {% endif %}
 </div>
 <div class="card"><div class="card-body">
@@ -29,7 +29,7 @@
         {% if user.role == 'site_manager' %}
         <td class="text-end">
           {% if u.id in manageable %}
-          <a href="/users/{{ u.id }}/edit" class="btn btn-sm btn-outline-primary">Düzenle</a>
+          <a href="/users/{{ u.id }}/edit" data-pencere class="btn btn-sm btn-outline-primary">Düzenle</a>
           {% if u.is_active %}
           <form method="post" action="/invites" class="d-inline">
             <input type="hidden" name="user_ids" value="{{ u.id }}">
@@ -52,3 +52,4 @@
   </table>
 </div></div>
 {% endblock %}
+{% block scripts %}{% include "_pencere.html" %}<script src="/static/kullanici-formu.js"></script>{% endblock %}

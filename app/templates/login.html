@@ -1,7 +1,7 @@
 {% extends "giris_sahne.html" %}
 {% block form %}
     <form method="post" action="/login" class="giris">
-      <h1>ApartIo</h1>
+      <h1>Apartio</h1>
       <p class="alt">Site Yönetimi</p>
       <p class="uyari" role="alert"{% if not error %} hidden{% endif %}>{{ error or '' }}</p>
       <label for="email">E-posta veya telefon</label>

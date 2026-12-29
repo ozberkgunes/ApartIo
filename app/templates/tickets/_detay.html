@@ -1,7 +1,10 @@
-{% extends "base.html" %}
-{% block title %}Talep #{{ ticket.id }} — ApartIo{% endblock %}
-{% block content %}
-<h4 class="mb-3">Talep #{{ ticket.id }}: {{ ticket.title }}</h4>
+{# Talep penceresinin içeriği (tam sayfa değil, bkz. static/pencere.js) #}
+<div class="modal-header" data-genis>
+  <h5 class="modal-title" id="pencereBaslik">Talep #{{ ticket.id }}: {{ ticket.title }}</h5>
+  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+</div>
+<div class="modal-body">
+{% if request.query_params.get('msg') %}<div class="alert alert-success" role="status">{{ request.query_params.get('msg') }}</div>{% endif %}
 <div class="row g-3">
   <div class="col-lg-5">
     <div class="card mb-3"><div class="card-body">
@@ -21,6 +24,13 @@
       </dl>
       <hr>
       <p class="mb-0" style="white-space: pre-line">{{ ticket.description }}</p>
+      {% if ticket.photos %}
+      <div class="d-flex gap-2 flex-wrap mt-3">
+        {% for p in ticket.photos %}
+        <a href="/ticket-photos/{{ p.id }}" target="_blank" class="foto-kutu"><img src="/ticket-photos/{{ p.id }}" alt="Talep fotoğrafı {{ loop.index }}"></a>
+        {% endfor %}
+      </div>
+      {% endif %}
     </div></div>
 
     {% if can_manage %}
@@ -86,4 +96,4 @@
     </div></div>
   </div>
 </div>
-{% endblock %}
+</div>

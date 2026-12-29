@@ -2,6 +2,8 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
+from fastapi import Request
+from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from . import models
@@ -26,3 +28,11 @@ templates.env.globals.update(
     PAYMENT_METHOD_LABELS=models.PAYMENT_METHOD_LABELS,
     today=lambda: date.today().isoformat(),
 )
+
+
+def window_response(request: Request, template: str, context: dict, page: str, anchor: str):
+    """Pencere içeriği (static/pencere.js). Adres doğrudan açılırsa liste sayfasına gider, pencere orada açılır."""
+    if request.headers.get("x-pencere"):
+        return templates.TemplateResponse(request, template, context, headers={"X-Pencere": "1"})
+    query = f"?{request.url.query}" if request.url.query else ""
+    return RedirectResponse(f"{page}{query}#{anchor}", status_code=303)

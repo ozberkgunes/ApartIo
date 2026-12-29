@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {# KVKK ve gizlilik sayfalarının ortak çerçevesi. Kuruma özel bilgiler .env'den gelir (config.DATA_CONTROLLER). #}
-{% block title %}{{ self.baslik() }} — ApartIo{% endblock %}
+{% block title %}{{ self.baslik() }} — Apartio{% endblock %}
 {% block content %}
 <div class="row justify-content-center"><div class="col-lg-9">
   {% if not user %}<p><a href="/login">← Giriş sayfası</a></p>{% endif %}

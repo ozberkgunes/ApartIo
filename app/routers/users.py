@@ -14,7 +14,7 @@ from ..auth import end_sessions, password_error, require_role, set_password, set
 from ..database import get_db
 from ..models import ROLE_BUILDING_MANAGER, ROLE_SITE_MANAGER
 from ..services.people import can_manage_user, normalize_phone
-from ..templating import templates
+from ..templating import templates, window_response
 
 router = APIRouter()
 site_manager_only = require_role(ROLE_SITE_MANAGER)
@@ -83,17 +83,16 @@ def _set_role(
             person.site_id = chosen
 
 
-def _form_page(request: Request, db: Session, user: models.User, edit_user: models.User | None):
+def _form_window(request: Request, db: Session, user: models.User, edit_user: models.User | None):
     sites = scoping.scoped_sites(db, user)
     roles = {r: label for r, label in models.ROLE_LABELS.items() if r != ROLE_SITE_MANAGER or user.is_superadmin}
-    return templates.TemplateResponse(
-        request, "users/form.html",
-        {
-            "user": user, "edit_user": edit_user, "blocks": scoping.scoped_blocks(db, user), "sites": sites,
-            "roles": roles, "is_self": edit_user is not None and edit_user.id == user.id,
-            "assigned": {s.id for s in edit_user.managed_sites} if edit_user else set(),
-        },
-    )
+    context = {
+        "user": user, "edit_user": edit_user, "blocks": scoping.scoped_blocks(db, user), "sites": sites,
+        "roles": roles, "is_self": edit_user is not None and edit_user.id == user.id,
+        "assigned": {s.id for s in edit_user.managed_sites} if edit_user else set(),
+    }
+    anchor = f"kullanici-{edit_user.id}" if edit_user else "yeni"
+    return window_response(request, "users/_form.html", context, "/users", anchor)
 
 
 @router.get("/users")
@@ -117,7 +116,7 @@ def new_user_form(
     user: models.User = Depends(site_manager_only),
     db: Session = Depends(get_db),
 ):
-    return _form_page(request, db, user, None)
+    return _form_window(request, db, user, None)
 
 
 @router.post("/users/new")
@@ -161,7 +160,7 @@ def edit_user_form(
     user: models.User = Depends(site_manager_only),
     db: Session = Depends(get_db),
 ):
-    return _form_page(request, db, user, _managed_user(db, user, user_id))
+    return _form_window(request, db, user, _managed_user(db, user, user_id))
 
 
 @router.post("/users/{user_id}/edit")

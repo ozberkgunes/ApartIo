@@ -9,6 +9,7 @@ from .. import models, scoping
 from ..auth import require_role
 from ..database import get_db
 from ..models import ROLE_BUILDING_MANAGER, ROLE_SITE_MANAGER
+from ..place_filter import PlaceFilter, place_from_query
 from ..services import finance
 from ..services import notify as notify_service
 from ..services import unit_types as type_service
@@ -65,10 +66,12 @@ def parse_scope(db: Session, user: models.User, scope: str) -> tuple[int, int | 
 @router.get("/dues")
 def list_dues(
     request: Request,
+    place: PlaceFilter = Depends(place_from_query),
     user: models.User = Depends(managers_only),
     db: Session = Depends(get_db),
 ):
-    dues_list = scoping.scoped_dues(db, user)
+    # Tüm siteye tanımlı aidat bloğu da ilgilendirir: blok seçilince o da listede kalır
+    dues_list = [d for d in scoping.scoped_dues(db, user) if place.has_record(d, include_site_wide=True)]
     options = scope_options(db, user) if user.role == ROLE_SITE_MANAGER else []
     surcharge_proposals = []
     for site in scoping.scoped_sites(db, user):
@@ -81,6 +84,7 @@ def list_dues(
         {
             "user": user,
             "dues_list": dues_list,
+            "yer": place,
             "scope_options": options,
             "surcharge_proposals": surcharge_proposals,
             "has_type_amounts": any(
