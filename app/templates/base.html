@@ -80,10 +80,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9ZM10 20a2.2 2.2 0 0 0 4 0"/></svg>
         <span id="notifBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none"></span>
       </a>
-      <span class="navbar-text me-3">
+      <a class="nav-link navbar-text me-3 {{ aktif(['/hesabim']) }}" href="/hesabim" title="Hesabım">
         {{ user.full_name }}
         <span class="badge text-bg-secondary ms-1">{{ user.role_label }}</span>
-      </span>
+      </a>
       <a class="btn btn-outline-secondary btn-sm" href="/logout">Çıkış</a>
     </div>
   </div>

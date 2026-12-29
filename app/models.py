@@ -79,6 +79,8 @@ class User(Base):
     invite_expires_at: Mapped[datetime | None] = mapped_column(DateTime)
     # Tanıtım turu kişi başına bir kez gösterilir; bitirince ya da atlayınca dolar
     tour_seen_at: Mapped[datetime | None] = mapped_column(DateTime)
+    # Parola değişince ya da hesap kapanınca artar; eski sayıyı taşıyan oturumlar düşer
+    session_version: Mapped[int] = mapped_column(default=0, server_default="0")
 
     block: Mapped["Block | None"] = relationship(foreign_keys=[block_id])
     occupancies: Mapped[list["Occupancy"]] = relationship(back_populates="user")
@@ -101,6 +103,17 @@ class User(Base):
         if self.invite_expires_at is None:
             return "none"
         return "invited" if self.invite_pending else "expired"
+
+
+class LoginAttempt(Base):
+    """Hatalı parola denemesi (services/login_guard.py). Hesap ve IP özet olarak tutulur."""
+
+    __tablename__ = "login_attempts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    account: Mapped[str] = mapped_column(String(64), index=True)
+    ip: Mapped[str] = mapped_column(String(64), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
 
 
 class Site(Base):

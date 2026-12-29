@@ -1,5 +1,5 @@
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -20,11 +20,18 @@ router = APIRouter()
 managers_only = require_role(ROLE_SITE_MANAGER, ROLE_BUILDING_MANAGER)
 
 
+AMOUNT_LIMIT = Decimal("9999999999.99")  # Numeric(12, 2) sütununa sığan en büyük tutar
+
+
 def parse_amount(raw: str) -> Decimal:
+    """Borç, tahsilat, gider ve aidat tutarı: '1.500' = 1500; sıfır ve eksi kabul edilmez."""
     try:
-        return Decimal(raw.strip().replace(".", "").replace(",", ".") if "," in raw else raw.strip())
-    except InvalidOperation:
-        raise HTTPException(400, "Geçersiz tutar")
+        amount = type_service.parse_dues(raw, AMOUNT_LIMIT)
+    except ValueError as exc:
+        raise HTTPException(400, f"{exc}. Örnek: 1.500 ya da 1500,50")
+    if not amount:
+        raise HTTPException(400, "Tutar sıfırdan büyük olmalı")
+    return amount
 
 
 def scope_options(db: Session) -> list[dict]:

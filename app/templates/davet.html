@@ -14,6 +14,7 @@
       <label for="password2">Parolanız (tekrar)</label>
       <input id="password2" type="password" name="password2" autocomplete="new-password" minlength="8" required>
       <button type="submit">{{ 'Parolayı kaydet' if person.password_hash else 'Hesabımı aç' }}</button>
+      {% include "yasal/_baglantilar.html" %}
     </form>
 {% else %}
     <div class="giris">

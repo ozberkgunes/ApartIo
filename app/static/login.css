@@ -81,6 +81,10 @@ body { margin: 0; background: var(--zemin); color: var(--yazi);
 .uyari[hidden] { display: none; }
 .giris .ipucu { margin: -12px 0 18px; font-size: 14px; color: var(--soluk); }
 .giris a { color: var(--yazi); }
+.giris .baglanti { margin: 14px 0 0; font-size: 14px; text-align: center; }
+.giris .yasal { margin: 18px 0 0; font-size: 13px; text-align: center; color: var(--soluk); }
+.giris .yasal a { color: inherit; }
+.giris .bilgi { margin: 0 0 18px; }
 
 @media (max-width: 760px) {
   [data-bs-theme="light"] { --zemin: #eef2f6; }

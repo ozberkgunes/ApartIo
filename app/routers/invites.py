@@ -10,11 +10,11 @@ from sqlalchemy.orm import Session
 from .. import models, scoping
 from ..auth import (
     INVITE_VALID_DAYS,
-    accept_invite,
     create_invite,
     find_invited_user,
     password_error,
     require_role,
+    set_password,
     set_session_cookie,
 )
 from ..database import get_db
@@ -40,11 +40,20 @@ def _invitable(db: Session, manager: models.User) -> list[models.User]:
 @router.get("/invites")
 def list_invites(
     request: Request,
+    kisi: int | None = None,  # "Parolamı unuttum" bildiriminden gelen kişi
     user: models.User = Depends(managers_only),
     db: Session = Depends(get_db),
 ):
-    people = [u for u in _invitable(db, user) if not u.password_hash]
-    return templates.TemplateResponse(request, "invites/list.html", {"user": user, "people": people})
+    invitable = _invitable(db, user)
+    return templates.TemplateResponse(
+        request,
+        "invites/list.html",
+        {
+            "user": user,
+            "people": [u for u in invitable if not u.password_hash],
+            "asked": next((u for u in invitable if u.id == kisi), None),
+        },
+    )
 
 
 @router.post("/invites")
@@ -138,8 +147,8 @@ def use_invite(
         return _invite_page(request, person, error, email, status_code=400)
 
     person.email = email or None
-    accept_invite(person, password)
+    set_password(person, password)
     db.commit()
     response = RedirectResponse("/", status_code=303, headers=PRIVATE_HEADERS)
-    set_session_cookie(response, person)
+    set_session_cookie(response, person, request)
     return response

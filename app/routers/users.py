@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import models, scoping
-from ..auth import hash_password, password_error, require_role
+from ..auth import end_sessions, hash_password, password_error, require_role, set_password, set_session_cookie
 from ..database import get_db
 from ..models import ROLE_BUILDING_MANAGER, ROLE_SITE_MANAGER
 from ..services.people import normalize_phone
@@ -97,6 +97,7 @@ def edit_user_form(
 @router.post("/users/{user_id}/edit")
 def update_user(
     user_id: int,
+    request: Request,
     email: str = Form(""),
     full_name: str = Form(...),
     phone: str = Form(""),
@@ -130,9 +131,12 @@ def update_user(
     edit_user.role = role
     edit_user.block_id = int(block_id) if role == ROLE_BUILDING_MANAGER and block_id else None
     if password:
-        edit_user.password_hash = hash_password(password)
+        set_password(edit_user, password)
     db.commit()
-    return RedirectResponse("/users?msg=Kullanıcı güncellendi", status_code=303)
+    response = RedirectResponse("/users?msg=Kullanıcı güncellendi", status_code=303)
+    if password and edit_user.id == user.id:  # kendi oturumu açık kalsın
+        set_session_cookie(response, user, request)
+    return response
 
 
 @router.post("/users/{user_id}/toggle")
@@ -147,6 +151,8 @@ def toggle_user(
     if target.id == user.id:
         return RedirectResponse("/users?err=Kendi hesabınızı pasifleştiremezsiniz", status_code=303)
     target.is_active = not target.is_active
+    if not target.is_active:
+        end_sessions(target)
     db.commit()
     msg = "Kullanıcı aktifleştirildi" if target.is_active else "Kullanıcı pasifleştirildi"
     return RedirectResponse(f"/users?msg={msg}", status_code=303)

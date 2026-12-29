@@ -1,13 +1,12 @@
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import models
-from ..auth import set_session_cookie, verify_password
+from ..auth import set_session_cookie, users_by_identifier, verify_password
 from ..config import SESSION_COOKIE
 from ..database import get_db
-from ..services.people import normalize_phone
+from ..services import login_guard
 from ..templating import templates
 
 router = APIRouter()
@@ -15,16 +14,7 @@ router = APIRouter()
 
 def _find_login_user(db: Session, identifier: str, password: str) -> models.User | None:
     """E-posta ya da telefonla giriş. Aynı telefonu paylaşan hesaplardan yalnız parolası tutan alınır."""
-    identifier = identifier.strip()
-    q = select(models.User).where(models.User.is_active.is_(True))
-    if "@" in identifier:
-        q = q.where(models.User.email == identifier.lower())
-    else:
-        phone = normalize_phone(identifier)
-        if phone is None:
-            return None
-        q = q.where(models.User.phone == phone)
-    matches = [u for u in db.scalars(q) if verify_password(password, u.password_hash)]
+    matches = [u for u in users_by_identifier(db, identifier) if verify_password(password, u.password_hash)]
     return matches[0] if len(matches) == 1 else None
 
 
@@ -40,16 +30,21 @@ def login(
     password: str = Form(...),
     db: Session = Depends(get_db),
 ):
+    def rejected(error: str, status_code: int):
+        return templates.TemplateResponse(
+            request, "login.html", {"user": None, "error": error}, status_code=status_code
+        )
+
+    account, ip = login_guard.account_key(email), login_guard.client_ip(request)
+    if login_guard.is_blocked(db, account, ip):
+        return rejected(login_guard.BLOCKED_MESSAGE, 429)
     user = _find_login_user(db, email, password)
     if user is None:
-        return templates.TemplateResponse(
-            request,
-            "login.html",
-            {"user": None, "error": "Giriş bilgileri hatalı."},
-            status_code=401,
-        )
+        login_guard.record(db, account, ip)
+        return rejected("Giriş bilgileri hatalı.", 401)
+    login_guard.clear(db, account, ip)
     response = RedirectResponse("/", status_code=303)
-    set_session_cookie(response, user)
+    set_session_cookie(response, user, request)
     return response
 
 

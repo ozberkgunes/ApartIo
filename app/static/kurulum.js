@@ -43,7 +43,7 @@
   function tutar(yazi) { // sunucudaki parse_dues ile aynı kural
     var s = String(yazi || "").replace(/[\s₺]/g, "");
     if (!s) return null;
-    if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s)) s = s.replace(/\./g, "");
+    if (/^[1-9]\d{0,2}(\.\d{3})+(,\d{1,2})?$/.test(s)) s = s.replace(/\./g, "");
     else if (!/^\d+([.,]\d{1,2})?$/.test(s)) return NaN;
     return parseFloat(s.replace(",", "."));
   }

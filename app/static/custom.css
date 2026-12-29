@@ -13,6 +13,9 @@ h4 { font-size: 1.75rem; font-weight: 700; letter-spacing: -.02em; }
   .btn-group { flex-wrap: wrap; row-gap: 4px; }
   .btn-group > .btn { flex: 0 1 auto; }
   main form.d-flex { flex-wrap: wrap; }
+  .yigin thead { display: none; } /* telefonda satırlar alt alta */
+  .yigin td { display: block; border: 0; padding: 2px 0; }
+  .yigin tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--ince); }
 }
 
 [data-bs-theme="dark"] {

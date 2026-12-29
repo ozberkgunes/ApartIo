@@ -1,0 +1,18 @@
+{% extends "giris_sahne.html" %}
+{% block title %}Parolamı unuttum — ApartIo{% endblock %}
+{% block form %}
+    <form method="post" action="/parolami-unuttum" class="giris" data-duz>
+      <h1>Parolamı unuttum</h1>
+      {% if sent %}
+      <p class="alt">İsteğiniz alındı</p>
+      <p class="bilgi" role="status">Bu bilgilerle bir hesap varsa site yöneticinize haber verildi. Size yeni parolanızı belirleyeceğiniz bir bağlantı gönderecek.</p>
+      {% else %}
+      <p class="alt">Site yöneticiniz size yenileme bağlantısı gönderir.</p>
+      <p class="uyari" role="alert"{% if not error %} hidden{% endif %}>{{ error or '' }}</p>
+      <label for="email">E-posta veya telefon</label>
+      <input id="email" type="text" name="email" inputmode="email" autocapitalize="none" autocomplete="username" required autofocus>
+      <button type="submit">Bağlantı iste</button>
+      {% endif %}
+      <p class="baglanti"><a href="/login">Girişe dön</a></p>
+    </form>
+{% endblock %}

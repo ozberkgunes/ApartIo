@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{# KVKK ve gizlilik sayfalarının ortak çerçevesi. Kuruma özel bilgiler .env'den gelir (config.DATA_CONTROLLER). #}
+{% block title %}{{ self.baslik() }} — ApartIo{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-9">
+  {% if not user %}<p><a href="/login">← Giriş sayfası</a></p>{% endif %}
+  <div class="card"><div class="card-body p-4 p-md-5">
+    <h4 class="mb-2">{% block baslik %}{% endblock %}</h4>
+    <p class="text-muted">Son güncelleme: 29 Aralık 2026</p>
+    {% if taslak %}<div class="alert alert-warning">Taslak: işaretli yerler doldurulmadan bu metin geçerli değildir.</div>{% endif %}
+    {% block metin %}{% endblock %}
+    <p class="small mb-0 mt-4 d-print-none"><a href="/kvkk">KVKK Aydınlatma Metni</a> · <a href="/gizlilik">Gizlilik Politikası</a></p>
+  </div></div>
+</div></div>
+{% endblock %}

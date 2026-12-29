@@ -1,0 +1,47 @@
+{% extends "yasal/_sayfa.html" %}
+{% from "yasal/_bilgi.html" import bilgi %}
+{% block baslik %}Gizlilik Politikası{% endblock %}
+{% block metin %}
+<p>ApartIo, site ve apartman yönetimi için kullanılan bir uygulamadır. Bu sayfa uygulamanın hangi bilgileri tuttuğunu ve nasıl koruduğunu anlatır. Kanuni ayrıntılar <a href="/kvkk">KVKK Aydınlatma Metni</a>’ndedir.</p>
+
+<h5 class="mt-4">Kim sorumlu?</h5>
+<p>{{ bilgi(sorumlu.unvan, 'veri sorumlusunun unvanı') }} — {{ bilgi(sorumlu.eposta, 'e-posta') }}</p>
+
+<h5 class="mt-4">Hangi bilgileri tutuyoruz?</h5>
+<ul>
+  <li>Adınız, telefonunuz ve e-postanız</li>
+  <li>Daireniz, malik ya da kiracı olduğunuz</li>
+  <li>Borçlarınız ve ödemeleriniz. Kart ya da banka hesabı bilgisi istenmez ve tutulmaz.</li>
+  <li>Açtığınız talepler, mesajlarınız ve bildirimleriniz</li>
+  <li>Güvenlik için hatalı giriş denemeleri ve sunucu erişim kayıtları</li>
+</ul>
+<p>Uygulama konumunuza, rehberinize, kameranıza ya da mikrofonunuza erişmez.</p>
+
+<h5 class="mt-4">Çerezler ve cihazınızda saklananlar</h5>
+<ul>
+  <li><strong>Oturum çerezi</strong> (<code>apartio_session</code>): giriş yaptığınızı hatırlar, 7 gün geçerlidir. Uygulamanın çalışması için zorunludur.</li>
+  <li><strong>Tema tercihi:</strong> gece ya da gündüz görünümü, yalnız tarayıcınızda durur.</li>
+  <li><strong>Kurulum taslağı:</strong> yalnız site yöneticilerinde, sekme kapanınca silinir.</li>
+</ul>
+<p>Reklam, izleme ya da istatistik çerezi yoktur.</p>
+
+<h5 class="mt-4">Kimlerle paylaşılır?</h5>
+<p>Kayıtlarınızı site yöneticisi ve bloğunuzun yöneticisi görür. Aynı dairenin maliki ve kiracısı dairenin borç ve ödemelerini ortak görür; başka dairelerin sakinleri göremez. Veriler {{ bilgi(sorumlu.sunucu, 'sunucu firması ve ülke') }} üzerinde barındırılır. Verileriniz satılmaz ve reklam için paylaşılmaz.</p>
+
+<h5 class="mt-4">Nasıl korunur?</h5>
+<ul>
+  <li>Parolanız okunabilir halde saklanmaz, yöneticiniz de göremez.</li>
+  <li>Art arda hatalı parola denemeleri geçici olarak engellenir.</li>
+  <li>Parolanızı değiştirdiğinizde diğer cihazlardaki oturumlarınız kapanır.</li>
+  <li>Her kullanıcı yalnız yetkili olduğu kayıtları açabilir.</li>
+</ul>
+
+<h5 class="mt-4">Hesabın ve verilerin silinmesi</h5>
+<p>Hesabınızın kapatılmasını ve verilerinizin silinmesini site yöneticinizden ya da yukarıdaki e-posta adresinden isteyebilirsiniz. Borç ve ödeme gibi kanunen saklanması gereken kayıtlar süresi dolunca silinir.</p>
+
+<h5 class="mt-4">Çocuklar</h5>
+<p>Uygulama malik ve kiracılar içindir; çocuklara yönelik değildir.</p>
+
+<h5 class="mt-4">Değişiklikler</h5>
+<p>Politika değişirse yeni hali bu sayfada yayımlanır ve üstteki tarih güncellenir.</p>
+{% endblock %}

@@ -38,6 +38,11 @@ Ayrıntılı eski notlar `apartio.md` içindedir; çelişki olursa bu dosya geç
 - [x] Daire tipleri ve aidatları ayar sayfası (`/unit-types`), aidat tipe göre ya da herkese aynı tanımlanır.
       Tip daireye adıyla yazılır (`Apartment.unit_type`); tutar değişince yazılmış borçlar değişmez, 0 = aidat ödemez
 - [x] Hız: listelerde toplu sorgu (`app/scoping.py`), sıkıştırma, kütüphaneler için kalıcı önbellek
+- [x] Hesap güvenliği: 5 hatalı denemede 15 dk bekleme (`app/services/login_guard.py`), https'te `Secure` çerez, parola değişince ya da
+      hesap kapanınca bütün oturumlar düşer (`users.session_version`). Parola her yerde `auth.set_password` ile yazılır
+- [x] Hesabım (`/hesabim`) ve Parolamı unuttum: site yöneticisine bildirim gider, yenileme bağlantısını o gönderir (e-posta gönderimi yok).
+      Tek site yöneticisi parolasını unutursa: `.venv/bin/python create_admin.py`
+- [x] KVKK (`/kvkk`) ve gizlilik (`/gizlilik`) sayfaları. Yeni bir kişisel veri tutulmaya başlanırsa bu metinler de güncellenir
 - [x] Tekrar eden parçalar tek yerde: `_kapsam.html`, `_borc_durumu.html`, `open_totals`
 
 ## Yapılacaklar
@@ -46,5 +51,10 @@ Ayrıntılı eski notlar `apartio.md` içindedir; çelişki olursa bu dosya geç
       Şu an her site yöneticisi, diğer yöneticilerin ad ve e-postasını görüp parolasını değiştirebiliyor.
 - [ ] Git geçmişindeki eski `apartio.db`, Excel ve içe aktarma dosyalarında kalan gerçek isimlerin temizlenmesi.
       Kullanıcı kendisi yapacak, aklında; her seferinde hatırlatma.
+- [ ] KVKK bilgilerini `.env`'e yazmak (`APARTIO_KVKK_...`) ve metinleri hukukçuya okutmak
+- [ ] Site yöneticisini kendi sitesiyle sınırlamak (şu an bütün siteleri görüyor; blok yöneticisi sınırlı)
 - [ ] Kendi sunucuya geçiş: yeni `.env`, yeni `APARTIO_SECRET_KEY`, demo hesaplar ve demo veriler taşınmaz.
 - [ ] Gerçek verileri yöneticilerin sıfırdan girmesi
+
+### Sonrası
+- [ ] Mobil sürüm: adımlar ve verilecek kararlar `mobil_development.md` içinde (önce PWA, sonra mağaza uygulaması)

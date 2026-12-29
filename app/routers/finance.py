@@ -132,8 +132,6 @@ def create_bulk_debts(
         site_id, block_id = parse_scope(db, scope)
     category = _validated_category(category)
     value = parse_amount(amount)
-    if value <= 0:
-        raise HTTPException(400, "Tutar sıfırdan büyük olmalı")
     if amount_mode not in ("fixed", "per_m2"):
         raise HTTPException(400, "Geçersiz tutar tipi")
 
@@ -283,9 +281,10 @@ def record_payment(
         raise HTTPException(404, "Borç bulunamadı")
     if not scoping.can_access_apartment(db, user, debt.apartment):
         raise HTTPException(403, "Bu borca erişim yetkiniz yok.")
-    value = parse_amount(amount)
-    if value <= 0:
-        return RedirectResponse(f"/debts/{debt_id}?err=Tutar sıfırdan büyük olmalı", status_code=303)
+    try:
+        value = parse_amount(amount)
+    except HTTPException as exc:
+        return RedirectResponse(f"/debts/{debt_id}?err={exc.detail}", status_code=303)
     db.add(
         models.Payment(
             debt_id=debt_id,

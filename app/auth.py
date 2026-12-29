@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from . import models
 from .config import SECRET_KEY, SESSION_COOKIE, SESSION_MAX_AGE
 from .database import get_db
+from .services.people import normalize_phone
 
 
 class AuthRedirect(Exception):
@@ -45,6 +46,32 @@ def password_error(password: str) -> str | None:
     return None
 
 
+def set_password(user: models.User, password: str) -> None:
+    """Parolayı yazar; kişinin açık oturumları ve bekleyen parola bağlantısı geçersizleşir."""
+    user.password_hash = hash_password(password)
+    user.invite_token_hash = None
+    user.invite_expires_at = None
+    end_sessions(user)
+
+
+def end_sessions(user: models.User) -> None:
+    user.session_version = (user.session_version or 0) + 1
+
+
+def users_by_identifier(db: Session, identifier: str) -> list[models.User]:
+    """E-posta ya da telefonu tutan açık hesaplar; aynı telefonu birden çok kişi paylaşabilir."""
+    identifier = identifier.strip()
+    q = select(models.User).where(models.User.is_active.is_(True))
+    if "@" in identifier:
+        q = q.where(models.User.email == identifier.lower())
+    else:
+        phone = normalize_phone(identifier)
+        if phone is None:
+            return []
+        q = q.where(models.User.phone == phone)
+    return list(db.scalars(q))
+
+
 def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
@@ -62,24 +89,19 @@ def find_invited_user(db: Session, token: str) -> models.User | None:
     return user if user and user.is_active and user.invite_pending else None
 
 
-def accept_invite(user: models.User, password: str) -> None:
-    user.password_hash = hash_password(password)
-    user.invite_token_hash = None
-    user.invite_expires_at = None
-
-
-def set_session_cookie(response, user: models.User) -> None:
+def set_session_cookie(response, user: models.User, request: Request) -> None:
     response.set_cookie(
         SESSION_COOKIE,
-        create_session_token(user.id),
+        create_session_token(user),
         max_age=SESSION_MAX_AGE,
         httponly=True,
         samesite="lax",
+        secure=request.url.scheme == "https",  # yerelde http ile de çalışsın
     )
 
 
-def create_session_token(user_id: int) -> str:
-    return _serializer.dumps({"uid": user_id})
+def create_session_token(user: models.User) -> str:
+    return _serializer.dumps({"uid": user.id, "v": user.session_version})
 
 
 def get_current_user(request: Request, db: Session = Depends(get_db)) -> models.User:
@@ -91,7 +113,7 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> models.
     except (BadSignature, SignatureExpired):
         raise AuthRedirect()
     user = db.get(models.User, data.get("uid"))
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or data.get("v", 0) != user.session_version:
         raise AuthRedirect()
     return user
 

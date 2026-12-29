@@ -2,6 +2,7 @@
 
 Tablolar yoksa oluşturur (create_all), ardından interaktif olarak e-posta,
 ad soyad ve şifre sorup tek bir site yöneticisi kaydeder. Demo verisi basmaz.
+E-posta zaten kayıtlıysa o hesabın parolasını yeniler (parolasını unutan yönetici için).
 """
 
 import getpass
@@ -9,7 +10,7 @@ import getpass
 from sqlalchemy import select
 
 from app import models
-from app.auth import hash_password
+from app.auth import hash_password, password_error, set_password
 from app.database import Base, SessionLocal, engine
 
 
@@ -21,18 +22,26 @@ def main() -> None:
         if not email or "@" not in email:
             print("Geçerli bir e-posta girin.")
             return
-        if db.scalar(select(models.User).where(models.User.email == email)):
-            print(f"{email} zaten kayıtlı, işlem yapılmadı.")
-            return
-
-        full_name = input("Ad Soyad: ").strip()
+        existing = db.scalar(select(models.User).where(models.User.email == email))
+        if existing:
+            if input(f"{email} zaten kayıtlı. Parolası yenilensin mi? (e/h): ").strip().lower() != "e":
+                print("İşlem yapılmadı.")
+                return
+        else:
+            full_name = input("Ad Soyad: ").strip()
         password = getpass.getpass("Şifre: ")
         password2 = getpass.getpass("Şifre (tekrar): ")
         if password != password2:
             print("Şifreler eşleşmiyor, işlem yapılmadı.")
             return
-        if len(password) < 8:
-            print("Şifre en az 8 karakter olmalı.")
+        if error := password_error(password):
+            print(error)
+            return
+
+        if existing:
+            set_password(existing, password)
+            db.commit()
+            print(f"Parola yenilendi: {email}")
             return
 
         admin = models.User(

@@ -13,17 +13,17 @@ NAME_MAX = 24
 AMOUNT_MAX = Decimal("10000000")
 
 
-def parse_dues(raw) -> Decimal | None:
+def parse_dues(raw, limit: Decimal = AMOUNT_MAX) -> Decimal | None:
     """'1500', '1.500', '1.500,50', '1500,5' → tutar; boş → None (henüz belirlenmedi); 0 → aidat ödemez."""
     text = re.sub(r"[\s₺]", "", str(raw if raw is not None else ""))
     if not text:
         return None
-    if re.fullmatch(r"\d{1,3}(\.\d{3})+(,\d{1,2})?", text):
+    if re.fullmatch(r"[1-9]\d{0,2}(\.\d{3})+(,\d{1,2})?", text):
         text = text.replace(".", "")
     elif not re.fullmatch(r"\d+([.,]\d{1,2})?", text):
         raise ValueError("Tutar anlaşılamadı")
     amount = Decimal(text.replace(",", "."))
-    if amount > AMOUNT_MAX:
+    if amount > limit:
         raise ValueError("Tutar çok büyük")
     return amount
 

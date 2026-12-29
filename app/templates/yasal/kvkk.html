@@ -1,0 +1,68 @@
+{% extends "yasal/_sayfa.html" %}
+{% from "yasal/_bilgi.html" import bilgi %}
+{% block baslik %}KVKK Aydınlatma Metni{% endblock %}
+{% block metin %}
+<p>Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu’nun (KVKK) 10. maddesi uyarınca, site ve apartman yönetimi için kullanılan ApartIo sisteminde işlenen kişisel verileriniz hakkında sizi bilgilendirir.</p>
+
+<h5 class="mt-4">1. Veri sorumlusu</h5>
+<p>{{ bilgi(sorumlu.unvan, 'veri sorumlusunun unvanı') }}<br>
+Adres: {{ bilgi(sorumlu.adres, 'adres') }}<br>
+E-posta: {{ bilgi(sorumlu.eposta, 'e-posta') }}</p>
+
+<h5 class="mt-4">2. Hangi veriler, hangi amaçla, hangi hukuki sebeple işlenir?</h5>
+<div class="table-responsive">
+<table class="table align-top yigin">
+  <thead><tr><th>Veri</th><th>Amaç</th><th>Hukuki sebep (KVKK m. 5/2)</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Kimlik ve iletişim:</strong> ad soyad, telefon, e-posta</td>
+        <td>Malik ve kiracı kaydının tutulması, hesap açılması, yönetimle iletişim</td>
+        <td>Kanunlarda öngörülme (a), hukuki yükümlülük (ç)</td></tr>
+    <tr><td><strong>Konut:</strong> site, blok, daire, malik ya da kiracı olduğunuz ve tarihleri, doğalgaz aboneliğinin yapılıp yapılmadığı</td>
+        <td>Gider paylaşımı ve ortak hizmetlerin yürütülmesi</td>
+        <td>Kanunlarda öngörülme (a), hukuki yükümlülük (ç)</td></tr>
+    <tr><td><strong>Finans:</strong> aidat ve diğer borçlar, gecikme tazminatı, ödemeler ve ödeme yöntemi</td>
+        <td>Kat Mülkiyeti Kanunu’na göre giderlerin toplanması, hesap verilmesi, alacağın takibi</td>
+        <td>Kanunlarda öngörülme (a), hukuki yükümlülük (ç), bir hakkın tesisi ve korunması (e)</td></tr>
+    <tr><td><strong>Talep ve yazışma:</strong> arıza ve istek kayıtları, yorumlar, mesajlar, yüklenen belgeler</td>
+        <td>Taleplerin sonuçlandırılması, yönetimle yazışma</td>
+        <td>Meşru menfaat (f), bir hakkın tesisi ve korunması (e)</td></tr>
+    <tr><td><strong>Güvenlik:</strong> parolanın geri çevrilemeyen özeti, oturum çerezi, hatalı giriş denemeleri, sunucu erişim kayıtlarındaki IP adresi</td>
+        <td>Hesabın ve sistemin korunması</td>
+        <td>Hukuki yükümlülük (ç), meşru menfaat (f)</td></tr>
+    <tr><td><strong>Site personeli:</strong> ad soyad, görev, telefon</td>
+        <td>İş emirlerinin dağıtılması</td>
+        <td>Sözleşmenin ifası (c), meşru menfaat (f)</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Sistem sağlık, din, biyometrik veri gibi özel nitelikli kişisel veri istemez. Talep ve mesajlarınıza bu tür bilgileri yazmamanızı rica ederiz.</p>
+
+<h5 class="mt-4">3. Nasıl toplanır?</h5>
+<p>Verileriniz; site yönetiminin elindeki malik ve kiracı kayıtlarından yöneticinin girişiyle, sizin sisteme yazdıklarınızdan ve sistemi kullanırken kendiliğinden oluşan güvenlik kayıtlarından, elektronik ortamda toplanır.</p>
+
+<h5 class="mt-4">4. Kimlere aktarılır?</h5>
+<ul>
+  <li><strong>Yöneticiler:</strong> Site yöneticisi bütün kayıtları, apartman yöneticisi sorumlu olduğu bloğun kayıtlarını görür. Aynı dairenin maliki ve kiracısı, birbirinin adını ve dairenin borç ve ödeme kayıtlarını görür; başka dairelerin sakinleri göremez. Mesajları yalnız gönderen ve alan görür.</li>
+  <li><strong>Barındırma hizmeti:</strong> Veriler şu hizmet sağlayıcının sunucusunda durur: {{ bilgi(sorumlu.sunucu, 'sunucu firması ve ülke') }}. Sunucu yurt dışındaysa aktarım KVKK’nın 9. maddesindeki şartlara uygun yapılır.</li>
+  <li><strong>WhatsApp:</strong> Yönetici davet bağlantınızı WhatsApp ile göndermeyi seçerse telefon numaranız ve adınızın geçtiği mesaj bu hizmete iletilir.</li>
+  <li><strong>Yetkili kurumlar:</strong> Kanunun gerektirdiği hallerde mahkemeler, icra daireleri ve yetkili kamu kurumları.</li>
+</ul>
+<p>Verileriniz satılmaz, reklam amacıyla paylaşılmaz.</p>
+
+<h5 class="mt-4">5. Ne kadar saklanır?</h5>
+<p>Borç, ödeme ve daire kayıtları, malik ya da kiracı olduğunuz sürece ve sonrasında ilgili mevzuattaki zamanaşımı ve saklama süreleri boyunca tutulur. Hatalı giriş denemeleri yaklaşık bir gün saklanır. İşleme sebebi ortadan kalkan veriler silinir, yok edilir ya da anonim hale getirilir.</p>
+
+<h5 class="mt-4">6. Haklarınız</h5>
+<p>KVKK’nın 11. maddesine göre veri sorumlusuna başvurarak:</p>
+<ul>
+  <li>verinizin işlenip işlenmediğini öğrenebilir, işlenmişse bilgi isteyebilir,</li>
+  <li>işlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenebilir,</li>
+  <li>yurt içinde ya da yurt dışında aktarıldığı üçüncü kişileri bilebilir,</li>
+  <li>eksik ya da yanlış işlenmişse düzeltilmesini isteyebilir,</li>
+  <li>kanundaki şartlar çerçevesinde silinmesini ya da yok edilmesini isteyebilir,</li>
+  <li>düzeltme ve silmenin, verinin aktarıldığı üçüncü kişilere bildirilmesini isteyebilir,</li>
+  <li>yalnızca otomatik sistemlerle analiz edilmesi sonucu aleyhinize çıkan bir sonuca itiraz edebilir,</li>
+  <li>kanuna aykırı işleme nedeniyle zarara uğrarsanız zararınızın giderilmesini isteyebilirsiniz.</li>
+</ul>
+<p>Başvurunuzu yukarıdaki adrese yazılı olarak ya da sistemde kayıtlı e-posta adresinizden gönderebilirsiniz. Başvurunuz en geç 30 gün içinde sonuçlandırılır. Yanıttan memnun kalmazsanız Kişisel Verileri Koruma Kurulu’na şikâyette bulunabilirsiniz.</p>
+{% endblock %}

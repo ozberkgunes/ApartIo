@@ -16,6 +16,7 @@ from .config import REMINDERS_ENABLED, TRUSTED_PROXIES
 from .database import Base, SessionLocal, engine
 from .services import reminders as reminder_service
 from .routers import (
+    account,
     announcements,
     auth,
     dashboard,
@@ -84,6 +85,7 @@ app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=TRUSTED_PROXIES)
 app.mount("/static", CachedStaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
 
 app.include_router(auth.router)
+app.include_router(account.router)
 app.include_router(dashboard.router)
 app.include_router(users.router)
 app.include_router(structure.router)

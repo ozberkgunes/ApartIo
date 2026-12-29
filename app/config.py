@@ -37,6 +37,14 @@ TRUSTED_PROXIES = os.environ.get("FORWARDED_ALLOW_IPS") or "127.0.0.1"
 SESSION_COOKIE = "apartio_session"
 SESSION_MAX_AGE = 60 * 60 * 24 * 7  # 7 gün
 
+# KVKK aydınlatma metni ve gizlilik politikasında görünür; eksik olan sayfada "doldurulacak" diye işaretlenir
+DATA_CONTROLLER = {
+    "unvan": os.environ.get("APARTIO_KVKK_UNVAN", "").strip(),
+    "adres": os.environ.get("APARTIO_KVKK_ADRES", "").strip(),
+    "eposta": os.environ.get("APARTIO_KVKK_EPOSTA", "").strip(),
+    "sunucu": os.environ.get("APARTIO_KVKK_SUNUCU", "").strip(),
+}
+
 UPLOAD_DIR = BASE_DIR / "uploads"
 MAX_UPLOAD_SIZE = 10 * 1024 * 1024  # 10 MB
 
