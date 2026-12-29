@@ -34,6 +34,9 @@ Ayrıntılı eski notlar `apartio.md` içindedir; çelişki olursa bu dosya geç
 - [x] Tanıtım turu: role göre, kişi başına bir kez, atlanabilir (metinler `app/templates/_tanitim.html`)
 - [x] Demo verideki isim ve e-postalar anonimleştirildi; Excel dosyaları ve içe aktarma script'leri kaldırıldı
 - [x] Bütün ayarlar tek `.env` dosyasında, Render demosu için hazır
+- [x] Kurulum sihirbazı (`/setup`): site → bloklar → daireler → aidat → özet; onaylanana kadar hiçbir şey kaydedilmez
+- [x] Daire tipleri ve aidatları ayar sayfası (`/unit-types`), aidat tipe göre ya da herkese aynı tanımlanır.
+      Tip daireye adıyla yazılır (`Apartment.unit_type`); tutar değişince yazılmış borçlar değişmez, 0 = aidat ödemez
 - [x] Hız: listelerde toplu sorgu (`app/scoping.py`), sıkıştırma, kütüphaneler için kalıcı önbellek
 - [x] Tekrar eden parçalar tek yerde: `_kapsam.html`, `_borc_durumu.html`, `open_totals`
 
@@ -45,6 +48,3 @@ Ayrıntılı eski notlar `apartio.md` içindedir; çelişki olursa bu dosya geç
       Kullanıcı kendisi yapacak, aklında; her seferinde hatırlatma.
 - [ ] Kendi sunucuya geçiş: yeni `.env`, yeni `APARTIO_SECRET_KEY`, demo hesaplar ve demo veriler taşınmaz.
 - [ ] Gerçek verileri yöneticilerin sıfırdan girmesi
-
-### Sonraya bırakılan
-- [ ] Kurulum sihirbazı: yeni sitede site → blok → daire → aidat adımlarını sırayla yaptıran ekran
