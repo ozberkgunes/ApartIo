@@ -1,0 +1,7 @@
+{# Site yöneticisinin kapsam seçimi (tüm site ya da blok). scope_options sayfadan gelir. #}
+<label class="form-label">Kapsam</label>
+<select class="form-select" name="scope" required>
+  {% for opt in scope_options %}
+    <option value="{{ opt.value }}">{{ opt.label }}</option>
+  {% endfor %}
+</select>

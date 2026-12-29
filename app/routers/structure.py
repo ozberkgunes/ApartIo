@@ -131,7 +131,7 @@ def list_apartments(
     user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    apartments = scoping.scoped_apartments(db, user)
+    apartments = scoping.scoped_apartments(db, user, with_debts=True)
     blocks = scoping.scoped_blocks(db, user) if user.role in models.MANAGER_ROLES else []
     return templates.TemplateResponse(
         request,

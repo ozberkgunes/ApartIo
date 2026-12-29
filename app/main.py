@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
@@ -64,9 +65,22 @@ async def lifespan(app: FastAPI):
             await reminder_task
 
 
+class CachedStaticFiles(StaticFiles):
+    """Kütüphanelerin dosya adında sürüm var: tarayıcı kalıcı saklar. Bizim CSS/JS her seferinde
+    değişti mi diye sorulur (değişmediyse 304), böylece güncelleme sonrası eski dosya kalmaz."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        if response.status_code in (200, 304):
+            vendor = path.replace("\\", "/").startswith("vendor/")
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable" if vendor else "no-cache"
+        return response
+
+
 app = FastAPI(title="ApartIo", lifespan=lifespan)
+app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=6)
 app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=TRUSTED_PROXIES)
-app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
+app.mount("/static", CachedStaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
 
 app.include_router(auth.router)
 app.include_router(dashboard.router)

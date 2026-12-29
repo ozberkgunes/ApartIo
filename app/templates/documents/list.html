@@ -10,12 +10,7 @@
       <form method="post" action="/documents/upload" enctype="multipart/form-data">
         {% if user.role == 'site_manager' %}
         <div class="mb-3">
-          <label class="form-label">Kapsam</label>
-          <select class="form-select" name="scope" required>
-            {% for opt in scope_options %}
-              <option value="{{ opt.value }}">{{ opt.label }}</option>
-            {% endfor %}
-          </select>
+          {% include "_kapsam.html" %}
         </div>
         {% else %}
         <p class="text-muted small">Belge, sorumlu olduğunuz blok ({{ user.block.full_name if user.block }}) kapsamında saklanır.</p>

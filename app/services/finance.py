@@ -324,6 +324,13 @@ def _month_key(d: date) -> str:
     return f"{d.year:04d}-{d.month:02d}"
 
 
+def open_totals(open_debts: list[Debt]) -> tuple[Decimal, Decimal]:
+    """Kalan borç toplamı: (aktif, ileri tarihli)."""
+    active = sum((d.remaining for d in open_debts if not d.is_future), Decimal("0"))
+    future = sum((d.remaining for d in open_debts if d.is_future), Decimal("0"))
+    return active, future
+
+
 def manager_dashboard(db: Session, user: models.User) -> dict:
     apartments = scoping.scoped_apartments(db, user)
     debts = scoping.scoped_debts(db, user)
@@ -332,8 +339,7 @@ def manager_dashboard(db: Session, user: models.User) -> dict:
     occupancies = scoping.scoped_occupancies(db, user, active_only=True)
 
     open_debts = [d for d in debts if d.status != DEBT_PAID]
-    open_total = sum((d.remaining for d in open_debts if not d.is_future), Decimal("0"))
-    future_total = sum((d.remaining for d in open_debts if d.is_future), Decimal("0"))
+    open_total, future_total = open_totals(open_debts)
 
     current = _month_key(date.today())
     month_income = sum((p.amount for p in payments if _month_key(p.paid_at) == current), Decimal("0"))
@@ -406,8 +412,7 @@ def resident_dashboard(db: Session, user: models.User) -> dict:
     apartments = scoping.scoped_apartments(db, user)
     debts = scoping.scoped_debts(db, user)
     open_debts = [d for d in debts if d.status != DEBT_PAID]
-    open_total = sum((d.remaining for d in open_debts if not d.is_future), Decimal("0"))
-    future_total = sum((d.remaining for d in open_debts if d.is_future), Decimal("0"))
+    open_total, future_total = open_totals(open_debts)
     paid_total = sum((d.paid_amount for d in debts), Decimal("0"))
     return {
         "apartments": apartments,

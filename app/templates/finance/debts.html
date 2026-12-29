@@ -86,12 +86,7 @@
         onsubmit="return confirm('Kapsamdaki tüm dairelere borç oluşturulacak. Devam edilsin mi?')">
     {% if user.role == 'site_manager' %}
     <div class="col-md-3">
-      <label class="form-label">Kapsam</label>
-      <select class="form-select" name="scope" required>
-        {% for opt in scope_options %}
-          <option value="{{ opt.value }}">{{ opt.label }}</option>
-        {% endfor %}
-      </select>
+      {% include "_kapsam.html" %}
     </div>
     {% else %}
     <div class="col-md-3">
@@ -162,12 +157,7 @@
         </td>
         <td>{{ d.due_date }}</td>
         <td>
-          <span class="badge {% if d.status == 'paid' %}text-bg-success{% elif d.status == 'partial' %}text-bg-warning{% elif d.is_future %}text-bg-secondary{% else %}text-bg-danger{% endif %}">
-            {{ d.status_label }}
-          </span>
-          {% if d.is_future %}
-          <span class="badge text-bg-info" title="Cari aydan sonraki döneme tahakkuk">İleri Tarihli</span>
-          {% endif %}
+          {% include "_borc_durumu.html" %}
         </td>
         <td>
           <div class="d-flex gap-1 justify-content-end">

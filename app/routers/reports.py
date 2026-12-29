@@ -89,7 +89,7 @@ def reports(
         expense_by_category[e.category] = expense_by_category.get(e.category, Decimal("0")) + e.amount
 
     debtors = sorted(
-        (a for a in scoping.scoped_apartments(db, user) if a.open_debt_total > 0),
+        (a for a in scoping.scoped_apartments(db, user, with_debts=True) if a.open_debt_total > 0),
         key=lambda a: a.open_debt_total,
         reverse=True,
     )[:10]

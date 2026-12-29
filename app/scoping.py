@@ -6,7 +6,7 @@
 """
 
 from sqlalchemy import and_, desc, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from . import models
 from .models import (
@@ -27,6 +27,13 @@ from .models import (
     ROLE_BUILDING_MANAGER,
     ROLE_RESIDENT,
     ROLE_SITE_MANAGER,
+)
+
+
+# Listelerde ilişkiler toplu yüklenir; yoksa her satır için ayrı sorgu atılır
+_APARTMENT_LOADS = (
+    selectinload(Apartment.block).selectinload(Block.site),
+    selectinload(Apartment.occupancies).selectinload(Occupancy.user),
 )
 
 
@@ -52,8 +59,11 @@ def _apartment_filter(q, user: User):
     return q
 
 
-def scoped_apartments(db: Session, user: User) -> list[Apartment]:
-    q = select(Apartment).join(Block, Apartment.block_id == Block.id)
+def scoped_apartments(db: Session, user: User, with_debts: bool = False) -> list[Apartment]:
+    """with_debts: daire başına borç toplamı (open_debt_total) gösterilecekse borçlar da toplu yüklenir."""
+    q = select(Apartment).join(Block, Apartment.block_id == Block.id).options(*_APARTMENT_LOADS)
+    if with_debts:
+        q = q.options(selectinload(Apartment.debts).selectinload(Debt.payments))
     q = _apartment_filter(q, user)
     q = q.order_by(Block.site_id, Block.name, Apartment.floor_no, Apartment.number)
     return list(db.scalars(q).unique())
@@ -93,7 +103,15 @@ def scoped_users(db: Session, user: User) -> list[User]:
 
 
 def scoped_debts(db: Session, user: User) -> list[Debt]:
-    q = select(Debt).join(Apartment, Debt.apartment_id == Apartment.id)
+    q = (
+        select(Debt)
+        .join(Apartment, Debt.apartment_id == Apartment.id)
+        .options(
+            selectinload(Debt.apartment).options(*_APARTMENT_LOADS),
+            selectinload(Debt.payments),
+            selectinload(Debt.late_fee_debts),
+        )
+    )
     q = _apartment_filter(q, user)
     q = q.order_by(desc(Debt.due_date), desc(Debt.id))
     return list(db.scalars(q).unique())
@@ -104,6 +122,10 @@ def scoped_payments(db: Session, user: User) -> list[Payment]:
         select(Payment)
         .join(Debt, Payment.debt_id == Debt.id)
         .join(Apartment, Debt.apartment_id == Apartment.id)
+        .options(
+            selectinload(Payment.debt).selectinload(Debt.apartment).options(*_APARTMENT_LOADS),
+            selectinload(Payment.receiver),
+        )
     )
     q = _apartment_filter(q, user)
     q = q.order_by(desc(Payment.paid_at), desc(Payment.id))

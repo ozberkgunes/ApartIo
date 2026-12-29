@@ -1,0 +1,7 @@
+{# Borç durumu rozeti; d: borç. Döngü içinde include edilir. #}
+<span class="badge {% if d.status == 'paid' %}text-bg-success{% elif d.status == 'partial' %}text-bg-warning{% elif d.is_future %}text-bg-secondary{% else %}text-bg-danger{% endif %}">
+  {{ d.status_label }}
+</span>
+{% if d.is_future %}
+<span class="badge text-bg-info" title="Cari aydan sonraki döneme tahakkuk">İleri Tarihli</span>
+{% endif %}

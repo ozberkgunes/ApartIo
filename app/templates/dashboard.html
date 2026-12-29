@@ -176,10 +176,7 @@
               <td class="text-end">{{ d.remaining | tl }}</td>
               <td>{{ d.due_date }}</td>
               <td>
-                <span class="badge {% if d.status == 'paid' %}text-bg-success{% elif d.status == 'partial' %}text-bg-warning{% elif d.is_future %}text-bg-secondary{% else %}text-bg-danger{% endif %}">
-                  {{ d.status_label }}
-                </span>
-                {% if d.is_future %}<span class="badge text-bg-info">İleri Tarihli</span>{% endif %}
+                {% include "_borc_durumu.html" %}
               </td>
             </tr>
             {% else %}

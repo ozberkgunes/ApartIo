@@ -10,6 +10,7 @@ Ayrıntılı eski notlar `apartio.md` içindedir; çelişki olursa bu dosya geç
 - Depoya gerçek kişi adı, telefon, e-posta girmez (KVKK). Örneklerde Demo1, `demo1@example.com` gibi uydurma değerler kullanılır.
 - `.env` git'e girmez. Yeni ayar eklenirse `.env.example` da güncellenir.
 - CSS/JS kütüphaneleri CDN'den değil `app/static/vendor/` klasöründen okunur.
+- `vendor/` dosyaları tarayıcıda kalıcı saklanır: içeriği değişecekse dosya adındaki sürüm de değişmelidir.
 - Her yeni sayfa gece ve gündüz temasında, telefonda da düzgün görünmelidir.
 
 ## Çalıştırma
@@ -33,6 +34,8 @@ Ayrıntılı eski notlar `apartio.md` içindedir; çelişki olursa bu dosya geç
 - [x] Tanıtım turu: role göre, kişi başına bir kez, atlanabilir (metinler `app/templates/_tanitim.html`)
 - [x] Demo verideki isim ve e-postalar anonimleştirildi; Excel dosyaları ve içe aktarma script'leri kaldırıldı
 - [x] Bütün ayarlar tek `.env` dosyasında, Render demosu için hazır
+- [x] Hız: listelerde toplu sorgu (`app/scoping.py`), sıkıştırma, kütüphaneler için kalıcı önbellek
+- [x] Tekrar eden parçalar tek yerde: `_kapsam.html`, `_borc_durumu.html`, `open_totals`
 
 ## Yapılacaklar
 ### Gerçek kullanıma geçmeden önce
