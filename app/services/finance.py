@@ -25,7 +25,7 @@ SURCHARGE_DAY = 20  # ek aidat önerisi ayın bu gününden sonra yapılır (KMK
 LATE_FEE_MONTHLY_RATE = Decimal("0.05")  # gecikme tazminatı: aylık %5 (KMK m.20)
 
 
-def generate_debts_for_dues(db: Session, dues: DuesDefinition) -> list[Debt]:
+def generate_debts_for_dues(db: Session, dues: DuesDefinition, commit: bool = True) -> list[Debt]:
     """Aidat tanımının kapsamındaki her daireye borç açar; mükerrer üretimi engeller.
 
     Yeni oluşturulan borçları döndürür (bildirim gönderimi için).
@@ -36,6 +36,9 @@ def generate_debts_for_dues(db: Session, dues: DuesDefinition) -> list[Debt]:
         apartments = db.scalars(
             select(Apartment).join(Block).where(Block.site_id == dues.site_id)
         ).all()
+
+    if dues.unit_type:
+        apartments = [a for a in apartments if a.unit_type == dues.unit_type]
 
     existing_ids = {
         row for row in db.scalars(select(Debt.apartment_id).where(Debt.dues_id == dues.id))
@@ -57,7 +60,8 @@ def generate_debts_for_dues(db: Session, dues: DuesDefinition) -> list[Debt]:
         )
         db.add(debt)
         created.append(debt)
-    db.commit()
+    if commit:
+        db.commit()
     return created
 
 

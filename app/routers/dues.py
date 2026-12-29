@@ -12,6 +12,7 @@ from ..database import get_db
 from ..models import ROLE_BUILDING_MANAGER, ROLE_SITE_MANAGER
 from ..services import finance
 from ..services import notify as notify_service
+from ..services import unit_types as type_service
 from ..templating import templates
 
 router = APIRouter()
@@ -79,6 +80,9 @@ def list_dues(
             "dues_list": dues_list,
             "scope_options": options,
             "surcharge_proposals": surcharge_proposals,
+            "has_type_amounts": any(
+                t.dues_amount for s in _surcharge_sites(db, user) for t in type_service.site_types(db, s.id)
+            ),
         },
     )
 
@@ -114,13 +118,47 @@ def apply_surcharge(
     )
 
 
+def _generate_and_notify(db: Session, dues: models.DuesDefinition) -> int:
+    created = finance.generate_debts_for_dues(db, dues)
+    if created:
+        responsible_ids = {
+            uid for debt in created if (uid := notify_service.responsible_user_id(debt.apartment))
+        }
+        notify_service.notify(
+            db,
+            responsible_ids,
+            f"Yeni aidat borcu: {dues.period}",
+            f"{dues.scope_label} için aidat borcunuz oluşturuldu.",
+            link="/debts",
+        )
+    return len(created)
+
+
+def _create_dues_by_type(db, site_id, block_id, period, due_date, description, generate) -> RedirectResponse:
+    created, already, unpriced = type_service.dues_by_type(
+        db, site_id, block_id, period, due_date, description.strip() or None
+    )
+    db.commit()
+    parts = [f"{len(created)} daire tipi için aidat tanımı oluşturuldu"]
+    if generate and created:
+        parts[0] += f", {sum(_generate_and_notify(db, d) for d in created)} daireye borç yazıldı"
+    if already:
+        parts.append(f"{already} tipin bu dönem aidatı zaten tanımlı, atlandı")
+    if unpriced:
+        parts.append(f"{unpriced} dairenin tipi ya da tutarı belli değil, onlara aidat çıkmadı")
+    param = "msg" if created else "err"
+    return RedirectResponse(f"/dues?{param}={'. '.join(parts)}", status_code=303)
+
+
 @router.post("/dues/new")
 def create_dues(
     scope: str = Form(""),
     period: str = Form(...),
-    amount: str = Form(...),
+    amount: str = Form(""),
     due_date: str = Form(...),
     description: str = Form(""),
+    mode: str = Form("fixed"),  # fixed: herkese aynı | by_type: daire tiplerindeki tutarlar
+    generate: str = Form(""),
     user: models.User = Depends(managers_only),
     db: Session = Depends(get_db),
 ):
@@ -130,6 +168,10 @@ def create_dues(
         site_id, block_id = user.block.site_id, user.block_id
     else:
         site_id, block_id = parse_scope(db, scope)
+    if mode == "by_type":
+        return _create_dues_by_type(db, site_id, block_id, period, date.fromisoformat(due_date), description, bool(generate))
+    if not amount.strip():
+        raise HTTPException(400, "Tutar boş olamaz")
     dues = models.DuesDefinition(
         site_id=site_id,
         block_id=block_id,
@@ -154,19 +196,9 @@ def generate_debts(
         raise HTTPException(404, "Aidat tanımı bulunamadı")
     if user.role == ROLE_BUILDING_MANAGER and dues.block_id != user.block_id:
         raise HTTPException(403, "Bu aidat tanımı için borç üretme yetkiniz yok.")
-    created = finance.generate_debts_for_dues(db, dues)
-    if created:
-        responsible_ids = {
-            uid for debt in created if (uid := notify_service.responsible_user_id(debt.apartment))
-        }
-        notify_service.notify(
-            db,
-            responsible_ids,
-            f"Yeni aidat borcu: {dues.period}",
-            f"{dues.scope_label} için aidat borcunuz oluşturuldu.",
-            link="/debts",
-        )
-        msg = f"{len(created)} daireye borç oluşturuldu"
+    count = _generate_and_notify(db, dues)
+    if count:
+        msg = f"{count} daireye borç oluşturuldu"
     else:
         msg = "Yeni borç oluşturulmadı (tüm daireler için zaten üretilmiş)"
     return RedirectResponse(f"/dues?msg={msg}", status_code=303)

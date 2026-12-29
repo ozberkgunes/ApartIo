@@ -113,6 +113,18 @@ class Site(Base):
     blocks: Mapped[list["Block"]] = relationship(back_populates="site")
 
 
+class UnitType(Base):
+    """Sitedeki daire tipi ve aylık aidatı. Daire tipini adıyla taşır (Apartment.unit_type)."""
+
+    __tablename__ = "unit_types"
+    __table_args__ = (UniqueConstraint("site_id", "name", name="uq_unit_types_site_name"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    site_id: Mapped[int] = mapped_column(ForeignKey("sites.id"))
+    name: Mapped[str] = mapped_column(String(24))
+    dues_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))  # None: belirlenmedi, 0: aidat ödemez
+
+
 class Block(Base):
     __tablename__ = "blocks"
 
@@ -195,6 +207,7 @@ class DuesDefinition(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     site_id: Mapped[int] = mapped_column(ForeignKey("sites.id"))
     block_id: Mapped[int | None] = mapped_column(ForeignKey("blocks.id"))  # null = tüm site
+    unit_type: Mapped[str | None] = mapped_column(String(24))  # null = bütün daire tipleri
     period: Mapped[str] = mapped_column(String(7))  # YYYY-MM
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     due_date: Mapped[date] = mapped_column(Date)
@@ -207,7 +220,8 @@ class DuesDefinition(Base):
 
     @property
     def scope_label(self) -> str:
-        return self.block.full_name if self.block else f"{self.site.name} (tüm site)"
+        scope = self.block.full_name if self.block else f"{self.site.name} (tüm site)"
+        return f"{scope}, {self.unit_type}" if self.unit_type else scope
 
 
 class Debt(Base):

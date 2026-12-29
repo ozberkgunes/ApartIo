@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Daire Tipleri — ApartIo{% endblock %}
+{% macro satir(r) %}
+<tr>
+  <td>
+    <input type="hidden" name="type_id" value="{{ r.id }}">
+    <input class="form-control{{ ' is-invalid' if r.error }}" name="name" value="{{ r.name }}" maxlength="24" aria-label="Tip" autocomplete="off">
+    {% if r.error %}<div class="kutu-mesaj">{{ r.error }}</div>{% endif %}
+  </td>
+  <td><input class="form-control text-end" name="amount" value="{{ r.amount }}" inputmode="decimal" placeholder="belirlenmedi" aria-label="Aylık aidat" autocomplete="off"></td>
+  <td class="text-end">{{ r.count }}</td>
+  <td class="text-end">
+    {% if not r.id %}<button type="button" class="btn btn-sm btn-outline-danger" data-kaldir>Kaldır</button>
+    {% elif not r.count %}<button class="btn btn-sm btn-outline-danger" formaction="/unit-types/{{ r.id }}/delete" onclick="return confirm('Bu tip silinsin mi? Kaydetmediğiniz diğer değişiklikler kaybolur.')">Sil</button>{% endif %}
+  </td>
+</tr>
+{% endmacro %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h4 class="mb-0">Daire Tipleri ve Aidatlar</h4>
+  {% if sites | length > 1 %}
+  <div class="btn-group">
+    {% for s in sites %}<a href="/unit-types?site_id={{ s.id }}" class="btn btn-sm {{ 'btn-secondary' if s.id == site.id else 'btn-outline-secondary' }}">{{ s.name }}</a>{% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% if not site %}
+<div class="card"><div class="card-body">Henüz site yok. <a href="/setup">Kurulum sihirbazıyla başlayın</a>.</div></div>
+{% else %}
+{% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+{% if untyped %}<div class="alert alert-warning">{{ untyped }} dairenin tipi seçilmemiş, tipe göre aidat onlara çıkmaz. Tipi <a class="alert-link" href="/apartments">Daireler</a> sayfasında daireyi düzenleyerek seçebilirsiniz.</div>{% endif %}
+<div class="card"><div class="card-body">
+  <p class="text-muted">Yeni tutarlar bundan sonra tanımlayacağınız aidatlarda geçerli olur, yazılmış borçlar değişmez. Aidat ödemeyen tip için 0 yazın.</p>
+  <form method="post" action="/unit-types/save" id="tipFormu">
+    <input type="hidden" name="site_id" value="{{ site.id }}">
+    <button hidden></button>{# Enter ile gönderimde ilk "Sil" düğmesi çalışmasın #}
+    <table class="table align-middle">
+      <thead><tr><th>Tip</th><th class="text-end">Aylık aidat (₺)</th><th class="text-end">Daire</th><th></th></tr></thead>
+      <tbody id="tipler">{% for r in rows %}{{ satir(r) }}{% endfor %}</tbody>
+    </table>
+    <div class="tip-secim mb-3">
+      {% for t in common_types %}<button type="button" class="btn btn-sm btn-outline-primary" data-ekle="{{ t }}">+ {{ t }}</button>{% endfor %}
+      <button type="button" class="btn btn-sm btn-outline-primary" data-ekle="">+ Başka tip</button>
+    </div>
+    <button class="btn btn-primary">Kaydet</button>
+  </form>
+  <template id="yeniTip">{{ satir({'id': '', 'name': '', 'amount': '', 'count': 0, 'error': ''}) }}</template>
+</div></div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if site %}
+<script>
+  (function () {
+    var govde = document.getElementById("tipler"), form = document.getElementById("tipFormu");
+    function tazele() { // listede olan hazır tip yeniden önerilmez
+      var adlar = Array.from(govde.querySelectorAll('[name="name"]')).map(function (g) { return g.value.trim(); });
+      form.querySelectorAll("[data-ekle]").forEach(function (b) { b.hidden = b.dataset.ekle !== "" && adlar.indexOf(b.dataset.ekle) >= 0; });
+    }
+    form.addEventListener("click", function (e) {
+      var ekle = e.target.closest("[data-ekle]"), kaldir = e.target.closest("[data-kaldir]");
+      if (kaldir) kaldir.closest("tr").remove();
+      if (ekle) {
+        govde.append(document.getElementById("yeniTip").content.cloneNode(true));
+        var satir = govde.lastElementChild;
+        satir.querySelector('[name="name"]').value = ekle.dataset.ekle;
+        satir.querySelector(ekle.dataset.ekle ? '[name="amount"]' : '[name="name"]').focus();
+      }
+      tazele();
+    });
+    form.addEventListener("input", tazele);
+    tazele();
+  })();
+</script>
+{% endif %}
+{% endblock %}

@@ -39,8 +39,18 @@
           <input type="month" class="form-control" name="period" value="{{ today()[:7] }}" required>
         </div>
         <div class="mb-3">
-          <label class="form-label">Tutar (₺)</label>
-          <input type="text" class="form-control" name="amount" placeholder="750" required>
+          <label class="form-label" for="aidatSekli">Tutar</label>
+          <select class="form-select" name="mode" id="aidatSekli">
+            <option value="by_type" {{ 'selected' if has_type_amounts }}>Daire tipine göre</option>
+            <option value="fixed" {{ 'selected' if not has_type_amounts }}>Herkese aynı</option>
+          </select>
+        </div>
+        <div class="mb-3" data-sekil="fixed">
+          <input type="text" class="form-control" name="amount" placeholder="750" aria-label="Tutar (₺)" required>
+        </div>
+        <div class="mb-3" data-sekil="by_type">
+          <p class="text-muted small mb-2">Her tip için kayıtlı tutar kullanılır.{% if user.role == 'site_manager' %} <a href="/unit-types">Tutarları düzenle</a>{% endif %}</p>
+          <label class="form-check"><input type="checkbox" class="form-check-input" name="generate" value="1"> <span class="form-check-label">Borçları da hemen oluştur</span></label>
         </div>
         <div class="mb-3">
           <label class="form-label">Son Ödeme Tarihi</label>
@@ -94,4 +104,19 @@
     </div></div>
   </div>
 </div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    var sekil = document.getElementById("aidatSekli");
+    function uygula() {
+      document.querySelectorAll("[data-sekil]").forEach(function (b) {
+        b.hidden = b.dataset.sekil !== sekil.value;
+        b.querySelectorAll("input").forEach(function (g) { g.disabled = b.hidden; });
+      });
+    }
+    sekil.addEventListener("change", uygula);
+    uygula();
+  })();
+</script>
 {% endblock %}

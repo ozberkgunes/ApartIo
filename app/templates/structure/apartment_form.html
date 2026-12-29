@@ -24,6 +24,10 @@
           <input type="text" class="form-control" name="number" value="{{ apartment.number if apartment else '' }}" required>
         </div>
         <div class="mb-3">
+          <label class="form-label">Tip</label>
+          {% set secili_tip = apartment.unit_type if apartment else '' %}{% include "structure/_tip_secimi.html" %}
+        </div>
+        <div class="mb-3">
           <label class="form-label">Alan (m²)</label>
           <input type="text" class="form-control" name="area_m2" value="{{ apartment.area_m2 or '' if apartment else '' }}">
         </div>

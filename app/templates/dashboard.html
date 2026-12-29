@@ -4,6 +4,13 @@
 {% if user.role in ('site_manager', 'building_manager') %}
   <h4 class="mb-4">Genel Durum</h4>
 
+  {% if needs_setup %}
+  <div class="card mb-4"><div class="card-body d-flex flex-wrap align-items-center gap-3">
+    <div class="me-auto"><h6 class="card-title mb-1">Sitenizi kuralım</h6>Bloklar, daireler ve aidat tek akışta, birkaç dakikada hazır olur.</div>
+    <a href="/setup" class="btn btn-primary">Kuruluma başla</a>
+  </div></div>
+  {% endif %}
+
   {% for sp in surcharge_proposals %}
   <div class="alert alert-warning">
     <strong>Ek aidat önerisi — {{ sp.site.name }} ({{ sp.period }}):</strong>

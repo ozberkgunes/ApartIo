@@ -56,7 +56,7 @@
       </div>
       <div class="col-md-1">
         <label class="form-label">Tip</label>
-        <input type="text" class="form-control" name="unit_type" placeholder="2+1">
+        {% set secili_tip = '' %}{% include "structure/_tip_secimi.html" %}
       </div>
       <div class="col-md-1">
         <label class="form-label">m²</label>
@@ -74,7 +74,7 @@
   <table class="table table-hover align-middle data-table">
     <thead>
       <tr>
-        <th>Blok</th><th>Kat</th><th>No</th><th>m²</th><th>Malik</th><th>Kiracı</th>
+        <th>Blok</th><th>Kat</th><th>No</th><th>Tip</th><th>m²</th><th>Malik</th><th>Kiracı</th>
         <th class="text-end">Açık Borç</th><th></th>
       </tr>
     </thead>
@@ -84,6 +84,7 @@
         <td>{{ a.block.full_name }}</td>
         <td>{{ a.floor_no }}</td>
         <td>{{ a.number }}</td>
+        <td>{{ a.unit_type or '—' }}</td>
         <td>{{ a.area_m2 or '—' }}</td>
         <td>{{ a.owner.user.full_name if a.owner else '—' }}</td>
         <td>{{ a.tenant.user.full_name if a.tenant else '—' }}</td>

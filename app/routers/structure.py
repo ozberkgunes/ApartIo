@@ -7,6 +7,7 @@ from .. import models, scoping
 from ..auth import get_current_user, require_role
 from ..database import get_db
 from ..models import ROLE_BUILDING_MANAGER, ROLE_SITE_MANAGER
+from ..services import unit_types as type_service
 from ..templating import templates
 
 router = APIRouter()
@@ -60,6 +61,9 @@ def delete_site(
         raise HTTPException(404, "Site bulunamadı")
     if site.blocks:
         return RedirectResponse("/sites?err=Önce siteye bağlı blokları silin", status_code=303)
+    for unit_type in type_service.site_types(db, site.id):
+        db.delete(unit_type)
+    db.flush()
     db.delete(site)
     db.commit()
     return RedirectResponse("/sites?msg=Site silindi", status_code=303)
@@ -99,6 +103,8 @@ def save_block(
         if block is None:
             raise HTTPException(404, "Blok bulunamadı")
         block.site_id, block.name = site_id, name.strip()
+        for type_name in {a.unit_type for a in block.apartments if a.unit_type}:
+            type_service.ensure_type(db, site_id, type_name)
         msg = "Blok güncellendi"
     else:
         db.add(models.Block(site_id=site_id, name=name.strip()))
@@ -136,7 +142,12 @@ def list_apartments(
     return templates.TemplateResponse(
         request,
         "structure/apartments.html",
-        {"user": user, "apartments": apartments, "blocks": blocks},
+        {
+            "user": user,
+            "apartments": apartments,
+            "blocks": blocks,
+            "unit_types": type_service.type_names(db, (b.site_id for b in blocks)),
+        },
     )
 
 
@@ -174,6 +185,7 @@ def bulk_create_apartments(
         per_floor_val = int(per_floor)
     area = float(area_m2.replace(",", ".")) if area_m2.strip() else None
 
+    type_name = type_service.ensure_type(db, block.site_id, unit_type)
     existing = {a.number for a in block.apartments}
     created = skipped = 0
     for i in range(count):
@@ -188,7 +200,7 @@ def bulk_create_apartments(
                 floor_no=floor,
                 number=number,
                 area_m2=area,
-                unit_type=unit_type.strip() or None,
+                unit_type=type_name,
             )
         )
         created += 1
@@ -210,7 +222,12 @@ def new_apartment_form(
     return templates.TemplateResponse(
         request,
         "structure/apartment_form.html",
-        {"user": user, "apartment": None, "blocks": blocks},
+        {
+            "user": user,
+            "apartment": None,
+            "blocks": blocks,
+            "unit_types": type_service.type_names(db, (b.site_id for b in blocks)),
+        },
     )
 
 
@@ -221,12 +238,17 @@ def save_apartment(
     floor_no: int = Form(...),
     number: str = Form(...),
     area_m2: str = Form(""),
+    unit_type: str = Form(""),
     user: models.User = Depends(require_role(ROLE_SITE_MANAGER, ROLE_BUILDING_MANAGER)),
     db: Session = Depends(get_db),
 ):
     if user.role == ROLE_BUILDING_MANAGER and block_id != user.block_id:
         raise HTTPException(403, "Sadece kendi bloğunuza daire ekleyebilirsiniz.")
     area = float(area_m2.replace(",", ".")) if area_m2.strip() else None
+    block = db.get(models.Block, block_id)
+    if block is None:
+        raise HTTPException(404, "Blok bulunamadı")
+    type_name = type_service.ensure_type(db, block.site_id, unit_type)
     if apartment_id:
         apartment = db.get(models.Apartment, int(apartment_id))
         if apartment is None:
@@ -235,11 +257,13 @@ def save_apartment(
             raise HTTPException(403, "Bu daireye erişim yetkiniz yok.")
         apartment.block_id, apartment.floor_no = block_id, floor_no
         apartment.number, apartment.area_m2 = number.strip(), area
+        apartment.unit_type = type_name
         msg = "Daire güncellendi"
     else:
         db.add(
             models.Apartment(
-                block_id=block_id, floor_no=floor_no, number=number.strip(), area_m2=area
+                block_id=block_id, floor_no=floor_no, number=number.strip(), area_m2=area,
+                unit_type=type_name,
             )
         )
         msg = "Daire oluşturuldu"
@@ -263,7 +287,12 @@ def edit_apartment_form(
     return templates.TemplateResponse(
         request,
         "structure/apartment_form.html",
-        {"user": user, "apartment": apartment, "blocks": blocks},
+        {
+            "user": user,
+            "apartment": apartment,
+            "blocks": blocks,
+            "unit_types": type_service.type_names(db, (b.site_id for b in blocks)),
+        },
     )
 
 

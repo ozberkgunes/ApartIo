@@ -31,13 +31,16 @@
         <li class="nav-item"><a class="nav-link {{ aktif(['/']) }}" href="/">Dashboard</a></li>
         {% if user.role in ('site_manager', 'building_manager') %}
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle {{ aktif(['/sites', '/blocks', '/apartments', '/gas-subscriptions']) }}" href="#" data-bs-toggle="dropdown">Yapı</a>
+            <a class="nav-link dropdown-toggle {{ aktif(['/sites', '/setup', '/blocks', '/apartments', '/unit-types', '/gas-subscriptions']) }}" href="#" data-bs-toggle="dropdown">Yapı</a>
             <ul class="dropdown-menu">
               {% if user.role == 'site_manager' %}
                 <li><a class="dropdown-item {{ aktif(['/sites']) }}" href="/sites">Siteler</a></li>
               {% endif %}
               <li><a class="dropdown-item {{ aktif(['/blocks']) }}" href="/blocks">Bloklar</a></li>
               <li><a class="dropdown-item {{ aktif(['/apartments']) }}" href="/apartments">Daireler</a></li>
+              {% if user.role == 'site_manager' %}
+                <li><a class="dropdown-item {{ aktif(['/unit-types']) }}" href="/unit-types">Daire Tipleri</a></li>
+              {% endif %}
               <li><hr class="dropdown-divider"></li>
               <li><a class="dropdown-item {{ aktif(['/gas-subscriptions']) }}" href="/gas-subscriptions">Doğalgaz Abonelik</a></li>
             </ul>

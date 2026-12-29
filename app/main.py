@@ -27,6 +27,7 @@ from .routers import (
     notifications,
     reports,
     residents,
+    setup,
     staff,
     structure,
     tasks,
@@ -86,6 +87,7 @@ app.include_router(auth.router)
 app.include_router(dashboard.router)
 app.include_router(users.router)
 app.include_router(structure.router)
+app.include_router(setup.router)
 app.include_router(residents.router)
 app.include_router(invites.router)
 app.include_router(dues.router)

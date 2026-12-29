@@ -1,0 +1,6 @@
+{# Daire tipi seçimi. unit_types: sitenin tipleri; secili_tip: dairenin şu anki tipi (yoksa boş). #}
+<select class="form-select" name="unit_type">
+  <option value="">Seçilmedi</option>
+  {% for t in unit_types %}<option value="{{ t }}" {{ 'selected' if t == secili_tip }}>{{ t }}</option>{% endfor %}
+  {% if secili_tip and secili_tip not in unit_types %}<option value="{{ secili_tip }}" selected>{{ secili_tip }}</option>{% endif %}
+</select>
