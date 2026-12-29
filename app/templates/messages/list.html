@@ -3,7 +3,7 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h4 class="mb-0">Mesajlar</h4>
-  <a href="/messages/new" class="btn btn-primary">Yeni Mesaj</a>
+  <a href="/messages/new" data-pencere="yeni" class="btn btn-primary">Yeni Mesaj</a>
 </div>
 <div class="card"><div class="card-body">
   <table class="table table-hover align-middle">
@@ -31,3 +31,4 @@
   </table>
 </div></div>
 {% endblock %}
+{% block scripts %}{% include "_pencere.html" %}{% endblock %}

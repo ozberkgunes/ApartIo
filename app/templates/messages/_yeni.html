@@ -1,0 +1,30 @@
+{# Yeni mesaj penceresinin içeriği (tam sayfa değil, bkz. static/pencere.js) #}
+<form method="post" action="/messages/new" class="d-contents">
+  <div class="modal-header">
+    <h5 class="modal-title" id="pencereBaslik">Yeni Mesaj</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+  </div>
+  <div class="modal-body">
+    <div class="mb-3">
+      <label class="form-label" for="mesaj_recipient_id">Alıcı</label>
+      <select class="form-select" name="recipient_id" id="mesaj_recipient_id" required>
+        <option value="">— Seçiniz —</option>
+        {% for r in recipients %}
+          <option value="{{ r.id }}">{{ r.full_name }} ({{ r.role_label }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="mesaj_subject">Konu</label>
+      <input type="text" class="form-control" name="subject" id="mesaj_subject" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="mesaj_body">Mesaj</label>
+      <textarea class="form-control" name="body" id="mesaj_body" rows="4" required></textarea>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+    <button type="submit" class="btn btn-primary">Gönder</button>
+  </div>
+</form>

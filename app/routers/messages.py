@@ -8,7 +8,7 @@ from .. import models, scoping
 from ..auth import get_current_user
 from ..database import get_db
 from ..services import notify as notify_service
-from ..templating import templates
+from ..templating import templates, window_response
 
 router = APIRouter()
 
@@ -32,8 +32,8 @@ def new_thread_form(
     db: Session = Depends(get_db),
 ):
     recipients = scoping.message_recipients(db, user)
-    return templates.TemplateResponse(
-        request, "messages/new.html", {"user": user, "recipients": recipients}
+    return window_response(
+        request, "messages/_yeni.html", {"user": user, "recipients": recipients}, "/messages", "yeni"
     )
 
 

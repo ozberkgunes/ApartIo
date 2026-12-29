@@ -53,7 +53,7 @@ Ayrıntılı eski notlar `apartio.md` içindedir; çelişki olursa bu dosya geç
       listesine eklenir (unutulursa test hata verir)
 - [x] Finans sayfalarında ve raporlarda site / blok süzgeci (`app/place_filter.py`, `_yer_secimi.html`); yalnız site yöneticisine görünür
 - [x] Talebe en çok 2 fotoğraf (`services/photos.py`, `static/talep-foto.js`): tarayıcıda ve sunucuda küçültülür, WebP olarak `uploads/` içinde durur, konum bilgisi silinir
-- [x] Pencereler (`_pencere.html`, `static/pencere.js`, `templating.window_response`): talep detayı, kullanıcı ekleme ve düzenleme sayfa değil pencere.
+- [x] Pencereler (`_pencere.html`, `static/pencere.js`, `templating.window_response`): talep detayı, kullanıcı ekleme ve düzenleme, yeni mesaj sayfa değil pencere.
       Adres doğrudan açılırsa (bildirim gibi) liste sayfası gelir, pencere orada açılır
 - [x] Tekrar eden parçalar tek yerde: `_kapsam.html`, `_borc_durumu.html`, `open_totals`
 

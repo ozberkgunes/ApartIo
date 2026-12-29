@@ -1,4 +1,4 @@
-"""Pencere olarak açılan ekranlar: talep detayı, kullanıcı ekleme ve düzenleme."""
+"""Pencere olarak açılan ekranlar: talep detayı, kullanıcı ekleme ve düzenleme, yeni mesaj."""
 import pytest
 from sqlalchemy import select
 
@@ -74,6 +74,18 @@ def test_edit_user_window(client, db_session, seed_data):
     assert r.url.params["err"] == "Bu e-posta zaten kayıtlı"
     r = client.post(url, data={"full_name": "Demo Değişti", "role": "resident", "email": "resident@test"}, headers=WINDOW)
     assert r.url.path == "/users" and "Demo Değişti" in r.text
+
+
+def test_new_message_window(client, db_session, seed_data):
+    login(client, "resident@test")
+    assert 'href="/messages/new" data-pencere="yeni"' in client.get("/messages").text
+    page = client.get("/messages/new", headers=WINDOW).text
+    admin = seed_data["admin"]
+    assert 'action="/messages/new"' in page and f'<option value="{admin.id}">' in page and "<html" not in page
+    assert client.get("/messages/new", follow_redirects=False).headers["location"] == "/messages#yeni"
+    r = client.post("/messages/new", data={"recipient_id": admin.id, "subject": "Demo konu", "body": "merhaba"}, headers=WINDOW)
+    thread = db_session.scalar(select(models.MessageThread))
+    assert r.url.path == f"/messages/{thread.id}" and "x-pencere" not in r.headers and "merhaba" in r.text
 
 
 def test_expired_session_goes_to_login(client, seed_data, ticket):
