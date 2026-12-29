@@ -1,7 +1,6 @@
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, Request, Response
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import models, scoping
@@ -25,7 +24,7 @@ def dashboard(
     else:
         ctx = finance.resident_dashboard(db, user)
     # Hiç site yokken panel, kurulum sihirbazına yönlendirir
-    needs_setup = user.role == models.ROLE_SITE_MANAGER and db.scalar(select(models.Site.id).limit(1)) is None
+    needs_setup = user.role == models.ROLE_SITE_MANAGER and not scoping.scoped_sites(db, user)
     ctx.update({"user": user, "announcements": announcements, "needs_setup": needs_setup})
     return templates.TemplateResponse(request, "dashboard.html", ctx)
 

@@ -21,14 +21,14 @@
     <div class="card"><div class="card-body">
       <h6 class="card-title">Malik / Kiracı</h6>
       <table class="table table-sm align-middle">
-        <thead><tr><th>Kişi</th><th>Tip</th><th>Başlangıç</th>{% if user.role in ('site_manager', 'building_manager') %}<th></th>{% endif %}</tr></thead>
+        <thead><tr><th>Kişi</th><th>Tip</th><th>Başlangıç</th>{% if can_manage %}<th></th>{% endif %}</tr></thead>
         <tbody>
           {% for o in apartment.active_occupancies %}
           <tr>
             <td>{{ o.user.full_name }}</td>
             <td><span class="badge text-bg-info">{{ o.type_label }}</span></td>
             <td>{{ o.start_date }}</td>
-            {% if user.role in ('site_manager', 'building_manager') %}
+            {% if can_manage %}
             <td class="text-end">
               <form method="post" action="/residents/{{ o.id }}/end" class="d-inline"
                     onsubmit="return confirm('Kayıt sonlandırılsın mı?')">
@@ -42,7 +42,7 @@
           {% endfor %}
         </tbody>
       </table>
-      {% if user.role in ('site_manager', 'building_manager') %}
+      {% if can_manage %}
       <form method="post" action="/residents/add" class="row g-2 mt-2">
         <input type="hidden" name="apartment_id" value="{{ apartment.id }}">
         <div class="col-12">

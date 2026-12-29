@@ -28,7 +28,7 @@ def list_tasks(
     if status in models.WORK_STATUS_LABELS:
         work_orders = [w for w in work_orders if w.status == status]
     staff_list = [s for s in scoping.scoped_staff(db, user) if s.is_active]
-    options = scope_options(db) if user.role == ROLE_SITE_MANAGER else []
+    options = scope_options(db, user) if user.role == ROLE_SITE_MANAGER else []
     return templates.TemplateResponse(
         request,
         "tasks/list.html",
@@ -57,14 +57,14 @@ def create_task(
             raise HTTPException(403, "Size atanmış bir blok yok.")
         site_id, block_id = user.block.site_id, user.block_id
     else:
-        site_id, block_id = parse_scope(db, scope)
+        site_id, block_id = parse_scope(db, user, scope)
     db.add(
         models.WorkOrder(
             site_id=site_id,
             block_id=block_id,
             title=title.strip(),
             description=description.strip() or None,
-            staff_id=int(staff_id) if staff_id else None,
+            staff_id=scoping.check_staff(db, staff_id, site_id),
             due_date=date.fromisoformat(due_date) if due_date else None,
             created_by=user.id,
         )
@@ -77,7 +77,9 @@ def _get_scoped_work_order(db: Session, user: models.User, work_order_id: int) -
     work_order = db.get(models.WorkOrder, work_order_id)
     if work_order is None:
         raise HTTPException(404, "Görev bulunamadı")
-    if user.role == ROLE_BUILDING_MANAGER:
+    if user.role == ROLE_SITE_MANAGER:
+        scoping.check_site(db, user, work_order.site_id)
+    else:
         site_id = user.block.site_id if user.block else -1
         in_scope = work_order.block_id == user.block_id or (
             work_order.block_id is None and work_order.site_id == site_id
@@ -140,9 +142,7 @@ def delete_task(
     user: models.User = Depends(require_role(ROLE_SITE_MANAGER)),
     db: Session = Depends(get_db),
 ):
-    work_order = db.get(models.WorkOrder, work_order_id)
-    if work_order is None:
-        raise HTTPException(404, "Görev bulunamadı")
+    work_order = _get_scoped_work_order(db, user, work_order_id)
     db.delete(work_order)
     db.commit()
     return RedirectResponse("/tasks?msg=Görev silindi", status_code=303)

@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import models
+from .. import scoping
 from ..models import (
     Apartment,
     Block,
@@ -13,7 +13,6 @@ from ..models import (
     Occupancy,
     User,
     ROLE_BUILDING_MANAGER,
-    ROLE_SITE_MANAGER,
 )
 
 
@@ -35,12 +34,8 @@ def notify(
 
 
 def managers_for_apartment(db: Session, apartment: Apartment) -> set[int]:
-    """Dairenin bloğundan sorumlu apartman yöneticileri + tüm site yöneticileri."""
-    site_managers = set(
-        db.scalars(
-            select(User.id).where(User.role == ROLE_SITE_MANAGER, User.is_active.is_(True))
-        )
-    )
+    """Dairenin bloğundan sorumlu apartman yöneticileri + sitenin yöneticileri."""
+    site_managers = {u.id for u in scoping.site_manager_users(db, [apartment.block.site_id])}
     block_managers = set(
         db.scalars(
             select(User.id).where(

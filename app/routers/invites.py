@@ -19,7 +19,7 @@ from ..auth import (
 )
 from ..database import get_db
 from ..models import ROLE_BUILDING_MANAGER, ROLE_RESIDENT, ROLE_SITE_MANAGER
-from ..services.people import whatsapp_number
+from ..services.people import can_manage_user, whatsapp_number
 from ..templating import templates
 
 router = APIRouter()
@@ -31,7 +31,7 @@ PRIVATE_HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"
 
 def _invitable(db: Session, manager: models.User) -> list[models.User]:
     """Bağlantı üretilebilecek kişiler. Açılmış hesabın parolasını yalnız site yöneticisi sıfırlatabilir."""
-    people = [u for u in scoping.scoped_users(db, manager) if u.is_active]
+    people = [u for u in scoping.scoped_users(db, manager) if u.is_active and can_manage_user(manager, u)]
     if manager.role == ROLE_SITE_MANAGER:
         return people
     return [u for u in people if u.role == ROLE_RESIDENT and not u.password_hash]

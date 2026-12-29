@@ -25,7 +25,7 @@ def list_documents(
     db: Session = Depends(get_db),
 ):
     documents = scoping.scoped_documents(db, user)
-    options = scope_options(db) if user.role == ROLE_SITE_MANAGER else []
+    options = scope_options(db, user) if user.role == ROLE_SITE_MANAGER else []
     return templates.TemplateResponse(
         request,
         "documents/list.html",
@@ -48,7 +48,7 @@ async def upload_document(
             raise HTTPException(403, "Size atanmış bir blok yok.")
         site_id, block_id = user.block.site_id, user.block_id
     else:
-        site_id, block_id = parse_scope(db, scope)
+        site_id, block_id = parse_scope(db, user, scope)
     if category not in models.DOC_CATEGORY_LABELS:
         raise HTTPException(400, "Geçersiz kategori")
 
@@ -111,7 +111,9 @@ def delete_document(
     document = db.get(models.Document, document_id)
     if document is None:
         raise HTTPException(404, "Belge bulunamadı")
-    if user.role != ROLE_SITE_MANAGER and document.uploaded_by != user.id:
+    if user.role == ROLE_SITE_MANAGER:
+        scoping.check_site(db, user, document.site_id)
+    elif document.uploaded_by != user.id:
         raise HTTPException(403, "Sadece kendi yüklediğiniz belgeyi silebilirsiniz.")
     (UPLOAD_DIR / document.stored_name).unlink(missing_ok=True)
     db.delete(document)

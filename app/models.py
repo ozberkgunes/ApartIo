@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Numeric, String, Table, Text, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -60,6 +60,15 @@ DOC_CATEGORY_LABELS = {
 }
 
 
+# Site yöneticisi hangi siteleri yönetir
+site_managers = Table(
+    "site_managers",
+    Base.metadata,
+    Column("user_id", ForeignKey("users.id"), primary_key=True),
+    Column("site_id", ForeignKey("sites.id"), primary_key=True),
+)
+
+
 class User(Base):
     __tablename__ = "users"
 
@@ -81,12 +90,21 @@ class User(Base):
     tour_seen_at: Mapped[datetime | None] = mapped_column(DateTime)
     # Parola değişince ya da hesap kapanınca artar; eski sayıyı taşıyan oturumlar düşer
     session_version: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Süper yönetici: rolü site_manager'dır, atamaya bakılmadan bütün siteleri yönetir
+    is_superadmin: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # Hesap sahibi: süper yetkiyi verip geri alan; hesabını kendisinden başka kimse yönetemez
+    is_owner: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # Kaydın açıldığı site: kişi henüz bir daireye yazılmamışken kime görüneceğini belirler
+    site_id: Mapped[int | None] = mapped_column(ForeignKey("sites.id"))
 
     block: Mapped["Block | None"] = relationship(foreign_keys=[block_id])
     occupancies: Mapped[list["Occupancy"]] = relationship(back_populates="user")
+    managed_sites: Mapped[list["Site"]] = relationship(secondary=site_managers, back_populates="managers")
 
     @property
     def role_label(self) -> str:
+        if self.is_superadmin:
+            return "Süper Yönetici"
         return ROLE_LABELS.get(self.role, self.role)
 
     @property
@@ -124,6 +142,7 @@ class Site(Base):
     address: Mapped[str | None] = mapped_column(String(255))
 
     blocks: Mapped[list["Block"]] = relationship(back_populates="site")
+    managers: Mapped[list[User]] = relationship(secondary=site_managers, back_populates="managed_sites")
 
 
 class UnitType(Base):

@@ -369,12 +369,8 @@ def manager_dashboard(db: Session, user: models.User) -> dict:
         DEBT_PAID: sum(1 for d in debts if d.status == DEBT_PAID),
     }
 
-    if user.role == models.ROLE_SITE_MANAGER:
-        sites = list(db.scalars(select(Site)))
-    else:
-        sites = [user.block.site] if user.block else []
     surcharge_proposals = []
-    for site in sites:
+    for site in scoping.scoped_sites(db, user):
         proposal = surcharge_proposal(db, site)
         if proposal:
             surcharge_proposals.append({"site": site, **proposal})

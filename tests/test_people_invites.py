@@ -263,6 +263,8 @@ def test_users_form_optional_contact(client, db_session, seed_data):
     for name in ("Yalnız Ad Bir", "Yalnız Ad İki"):  # birden çok kişi e-postasız olabilir
         client.post("/users/new", data={"full_name": name, "role": "resident"})
         assert by_name(db_session, name)[0].email is None
+    seed_data["admin"].is_superadmin = True  # parolayı yalnız süper yönetici yazabilir
+    db_session.commit()
     r = client.post("/users/new", data={"full_name": "X", "role": "resident", "password": "test12345"},
                     follow_redirects=False)
     assert "err=" in r.headers["location"]

@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from sqlalchemy import select
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from .. import models, scoping
@@ -21,9 +21,9 @@ def list_sites(
     user: models.User = Depends(require_role(ROLE_SITE_MANAGER)),
     db: Session = Depends(get_db),
 ):
-    sites = db.scalars(select(models.Site).order_by(models.Site.name)).all()
+    sites = scoping.scoped_sites(db, user)
     edit_id = request.query_params.get("edit")
-    edit_site = db.get(models.Site, int(edit_id)) if edit_id and edit_id.isdigit() else None
+    edit_site = next((s for s in sites if str(s.id) == edit_id), None)
     return templates.TemplateResponse(
         request, "structure/sites.html", {"user": user, "sites": sites, "edit_site": edit_site}
     )
@@ -41,10 +41,11 @@ def save_site(
         site = db.get(models.Site, int(site_id))
         if site is None:
             raise HTTPException(404, "Site bulunamadı")
+        scoping.check_site(db, user, site.id)
         site.name, site.address = name.strip(), address.strip() or None
         msg = "Site güncellendi"
     else:
-        db.add(models.Site(name=name.strip(), address=address.strip() or None))
+        db.add(models.Site(name=name.strip(), address=address.strip() or None, managers=[user]))
         msg = "Site oluşturuldu"
     db.commit()
     return RedirectResponse(f"/sites?msg={msg}", status_code=303)
@@ -59,10 +60,12 @@ def delete_site(
     site = db.get(models.Site, site_id)
     if site is None:
         raise HTTPException(404, "Site bulunamadı")
+    scoping.check_site(db, user, site.id)
     if site.blocks:
         return RedirectResponse("/sites?err=Önce siteye bağlı blokları silin", status_code=303)
     for unit_type in type_service.site_types(db, site.id):
         db.delete(unit_type)
+    db.execute(update(models.User).where(models.User.site_id == site.id).values(site_id=None))
     db.flush()
     db.delete(site)
     db.commit()
@@ -78,11 +81,11 @@ def list_blocks(
     db: Session = Depends(get_db),
 ):
     blocks = scoping.scoped_blocks(db, user)
-    sites = db.scalars(select(models.Site).order_by(models.Site.name)).all()
+    sites = scoping.scoped_sites(db, user)
     edit_id = request.query_params.get("edit")
     edit_block = None
     if user.role == ROLE_SITE_MANAGER and edit_id and edit_id.isdigit():
-        edit_block = db.get(models.Block, int(edit_id))
+        edit_block = next((b for b in blocks if b.id == int(edit_id)), None)
     return templates.TemplateResponse(
         request,
         "structure/blocks.html",
@@ -98,10 +101,12 @@ def save_block(
     user: models.User = Depends(require_role(ROLE_SITE_MANAGER)),
     db: Session = Depends(get_db),
 ):
+    scoping.check_site(db, user, site_id)
     if block_id:
         block = db.get(models.Block, int(block_id))
         if block is None:
             raise HTTPException(404, "Blok bulunamadı")
+        scoping.check_site(db, user, block.site_id)
         block.site_id, block.name = site_id, name.strip()
         for type_name in {a.unit_type for a in block.apartments if a.unit_type}:
             type_service.ensure_type(db, site_id, type_name)
@@ -122,6 +127,7 @@ def delete_block(
     block = db.get(models.Block, block_id)
     if block is None:
         raise HTTPException(404, "Blok bulunamadı")
+    scoping.check_site(db, user, block.site_id)
     if block.apartments:
         return RedirectResponse("/blocks?err=Önce bloğa bağlı daireleri silin", status_code=303)
     db.delete(block)
@@ -169,11 +175,11 @@ def bulk_create_apartments(
     sırasıyla start_floor'dan itibaren katlara bölünür; verilmezse tüm
     daireler start_floor'a yazılır. Blokta zaten var olan numaralar atlanır.
     """
-    if user.role == ROLE_BUILDING_MANAGER and block_id != user.block_id:
-        raise HTTPException(403, "Sadece kendi bloğunuza daire ekleyebilirsiniz.")
     block = db.get(models.Block, block_id)
     if block is None:
         raise HTTPException(404, "Blok bulunamadı")
+    if not scoping.manages_block(db, user, block):
+        raise HTTPException(403, "Bu bloğa daire ekleme yetkiniz yok.")
     if not 1 <= count <= 200:
         raise HTTPException(400, "Adet 1 ile 200 arasında olmalı")
     if start_number < 1:
@@ -242,19 +248,18 @@ def save_apartment(
     user: models.User = Depends(require_role(ROLE_SITE_MANAGER, ROLE_BUILDING_MANAGER)),
     db: Session = Depends(get_db),
 ):
-    if user.role == ROLE_BUILDING_MANAGER and block_id != user.block_id:
-        raise HTTPException(403, "Sadece kendi bloğunuza daire ekleyebilirsiniz.")
     area = float(area_m2.replace(",", ".")) if area_m2.strip() else None
     block = db.get(models.Block, block_id)
     if block is None:
         raise HTTPException(404, "Blok bulunamadı")
+    if not scoping.manages_block(db, user, block):
+        raise HTTPException(403, "Bu bloğa daire ekleme yetkiniz yok.")
     type_name = type_service.ensure_type(db, block.site_id, unit_type)
     if apartment_id:
         apartment = db.get(models.Apartment, int(apartment_id))
         if apartment is None:
             raise HTTPException(404, "Daire bulunamadı")
-        if not scoping.can_access_apartment(db, user, apartment):
-            raise HTTPException(403, "Bu daireye erişim yetkiniz yok.")
+        scoping.check_manages(db, user, apartment)
         apartment.block_id, apartment.floor_no = block_id, floor_no
         apartment.number, apartment.area_m2 = number.strip(), area
         apartment.unit_type = type_name
@@ -281,8 +286,7 @@ def edit_apartment_form(
     apartment = db.get(models.Apartment, apartment_id)
     if apartment is None:
         raise HTTPException(404, "Daire bulunamadı")
-    if not scoping.can_access_apartment(db, user, apartment):
-        raise HTTPException(403, "Bu daireye erişim yetkiniz yok.")
+    scoping.check_manages(db, user, apartment)
     blocks = scoping.scoped_blocks(db, user)
     return templates.TemplateResponse(
         request,
@@ -305,6 +309,7 @@ def delete_apartment(
     apartment = db.get(models.Apartment, apartment_id)
     if apartment is None:
         raise HTTPException(404, "Daire bulunamadı")
+    scoping.check_manages(db, user, apartment)
     if apartment.debts or apartment.occupancies:
         return RedirectResponse(
             "/apartments?err=Borç veya sakin kaydı olan daire silinemez", status_code=303
@@ -326,16 +331,12 @@ def apartment_detail(
         raise HTTPException(404, "Daire bulunamadı")
     if not scoping.can_access_apartment(db, user, apartment):
         raise HTTPException(403, "Bu daireye erişim yetkiniz yok.")
-    # Yöneticiler de dairede malik/kiracı olabilir — tüm aktif kullanıcılar seçilebilir
-    residents = db.scalars(
-        select(models.User)
-        .where(models.User.is_active.is_(True))
-        .order_by(models.User.full_name)
-    ).all()
+    can_manage = scoping.manages_block(db, user, apartment.block)
+    residents = scoping.assignable_users(db, user) if can_manage else []
     return templates.TemplateResponse(
         request,
         "structure/apartment_detail.html",
-        {"user": user, "apartment": apartment, "residents": residents},
+        {"user": user, "apartment": apartment, "residents": residents, "can_manage": can_manage},
     )
 
 
@@ -377,8 +378,7 @@ def set_gas_subscription(
     apartment = db.get(models.Apartment, apartment_id)
     if apartment is None:
         raise HTTPException(404, "Daire bulunamadı")
-    if not scoping.can_access_apartment(db, user, apartment):
-        raise HTTPException(403, "Bu daireye erişim yetkiniz yok.")
+    scoping.check_manages(db, user, apartment)
     if value not in ("yes", "no", "unknown"):
         raise HTTPException(400, "Geçersiz değer")
     apartment.gas_subscribed = {"yes": True, "no": False, "unknown": None}[value]

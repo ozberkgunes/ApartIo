@@ -23,7 +23,7 @@
       <p class="mb-0" style="white-space: pre-line">{{ ticket.description }}</p>
     </div></div>
 
-    {% if user.role in ('site_manager', 'building_manager') %}
+    {% if can_manage %}
     <div class="card mb-3"><div class="card-body">
       <h6 class="card-title">Durum Değiştir</h6>
       <form method="post" action="/tickets/{{ ticket.id }}/status" class="d-flex gap-2">

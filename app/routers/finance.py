@@ -56,7 +56,7 @@ def list_debts(
     apartments = (
         scoping.scoped_apartments(db, user) if user.role in models.MANAGER_ROLES else []
     )
-    options = scope_options(db) if user.role == ROLE_SITE_MANAGER else []
+    options = scope_options(db, user) if user.role == ROLE_SITE_MANAGER else []
     late_fees = {d.id: fee for d in debts if (fee := finance_service.late_fee_billable(d)) > 0}
     return templates.TemplateResponse(
         request,
@@ -95,8 +95,7 @@ def create_debt(
     apartment = db.get(models.Apartment, apartment_id)
     if apartment is None:
         raise HTTPException(404, "Daire bulunamadı")
-    if not scoping.can_access_apartment(db, user, apartment):
-        raise HTTPException(403, "Bu daireye erişim yetkiniz yok.")
+    scoping.check_manages(db, user, apartment)
     category = _validated_category(category)
     db.add(
         models.Debt(
@@ -129,7 +128,7 @@ def create_bulk_debts(
         block_id = user.block_id
         site_id = user.block.site_id
     else:
-        site_id, block_id = parse_scope(db, scope)
+        site_id, block_id = parse_scope(db, user, scope)
     category = _validated_category(category)
     value = parse_amount(amount)
     if amount_mode not in ("fixed", "per_m2"):
@@ -190,7 +189,9 @@ def apply_late_fees_bulk(
     user: models.User = Depends(managers_only),
     db: Session = Depends(get_db),
 ):
-    debts = scoping.scoped_debts(db, user)
+    # Yöneticinin kendi oturduğu ama yönetmediği daireler işleme girmez
+    managed = {b.id for b in scoping.scoped_blocks(db, user)}
+    debts = [d for d in scoping.scoped_debts(db, user) if d.apartment.block_id in managed]
     created = finance_service.apply_late_fees(db, debts)
     responsible_ids = {
         uid
@@ -230,6 +231,7 @@ def debt_detail(
         {
             "user": user,
             "debt": debt,
+            "can_manage": scoping.manages_block(db, user, debt.apartment.block),
             "late_fee_accrued": finance_service.late_fee_accrued(debt),
             "late_fee_billed": finance_service.late_fee_billed(debt),
             "late_fee_billable": finance_service.late_fee_billable(debt),
@@ -246,8 +248,7 @@ def apply_late_fee(
     debt = db.get(models.Debt, debt_id)
     if debt is None:
         raise HTTPException(404, "Borç bulunamadı")
-    if not scoping.can_access_apartment(db, user, debt.apartment):
-        raise HTTPException(403, "Bu borca erişim yetkiniz yok.")
+    scoping.check_manages(db, user, debt.apartment)
     fee = finance_service.apply_late_fee(db, debt)
     if fee is None:
         return RedirectResponse(
@@ -279,8 +280,7 @@ def record_payment(
     debt = db.get(models.Debt, debt_id)
     if debt is None:
         raise HTTPException(404, "Borç bulunamadı")
-    if not scoping.can_access_apartment(db, user, debt.apartment):
-        raise HTTPException(403, "Bu borca erişim yetkiniz yok.")
+    scoping.check_manages(db, user, debt.apartment)
     try:
         value = parse_amount(amount)
     except HTTPException as exc:
@@ -309,6 +309,7 @@ def delete_debt(
     debt = db.get(models.Debt, debt_id)
     if debt is None:
         raise HTTPException(404, "Borç bulunamadı")
+    scoping.check_manages(db, user, debt.apartment)
     if debt.payments:
         return RedirectResponse(
             "/debts?err=Tahsilatı olan borç silinemez; önce tahsilatlarını silin",
@@ -409,6 +410,7 @@ def delete_payment(
     if payment is None:
         raise HTTPException(404, "Tahsilat bulunamadı")
     debt = payment.debt
+    scoping.check_manages(db, user, debt.apartment)
     db.delete(payment)
     db.commit()
     db.refresh(debt)
@@ -425,7 +427,7 @@ def list_expenses(
     db: Session = Depends(get_db),
 ):
     expenses = scoping.scoped_expenses(db, user)
-    options = scope_options(db) if user.role == ROLE_SITE_MANAGER else []
+    options = scope_options(db, user) if user.role == ROLE_SITE_MANAGER else []
     return templates.TemplateResponse(
         request,
         "finance/expenses.html",
@@ -448,7 +450,7 @@ def create_expense(
             raise HTTPException(403, "Size atanmış bir blok yok.")
         site_id, block_id = user.block.site_id, user.block_id
     else:
-        site_id, block_id = parse_scope(db, scope)
+        site_id, block_id = parse_scope(db, user, scope)
     db.add(
         models.Expense(
             site_id=site_id,
@@ -473,6 +475,7 @@ def delete_expense(
     expense = db.get(models.Expense, expense_id)
     if expense is None:
         raise HTTPException(404, "Gider bulunamadı")
+    scoping.check_site(db, user, expense.site_id)
     db.delete(expense)
     db.commit()
     return RedirectResponse("/expenses?msg=Gider silindi", status_code=303)

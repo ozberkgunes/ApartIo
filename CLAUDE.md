@@ -21,7 +21,7 @@ Ayrıntılı eski notlar `apartio.md` içindedir; çelişki olursa bu dosya geç
 ## Demo (Render, ücretsiz plan)
 - Yalnız sayfaları göstermek için. Ayarlar Render'da Secret Files altındaki `.env`'dedir.
 - Servis yeniden başlayınca veriler depodaki `apartio.db` haline döner.
-- Yönetici: `yonetici@apartio.com` / `demo123`. Sakinler: `demo1@example.com` … `demo36@example.com` / `demo1234`.
+- Süper yönetici ve hesap sahibi (kullanıcının kendisi): `yonetici@apartio.com` / `demo123`. Sakinler: `demo1@example.com` … `demo36@example.com` / `demo1234`.
 - Tanıtım turunu yeniden göstermek için: Manual Deploy → Restart service, sonra giriş. Turun görüldüğü bilgisi hesapta
   (`users.tour_seen_at`) tutulur, çerez silmek işe yaramaz. Turu yerelde kapatılmış `apartio.db` push'lanmamalıdır.
 
@@ -43,16 +43,21 @@ Ayrıntılı eski notlar `apartio.md` içindedir; çelişki olursa bu dosya geç
 - [x] Hesabım (`/hesabim`) ve Parolamı unuttum: site yöneticisine bildirim gider, yenileme bağlantısını o gönderir (e-posta gönderimi yok).
       Tek site yöneticisi parolasını unutursa: `.venv/bin/python create_admin.py`
 - [x] KVKK (`/kvkk`) ve gizlilik (`/gizlilik`) sayfaları. Yeni bir kişisel veri tutulmaya başlanırsa bu metinler de güncellenir
+- [x] Bildirimler sayfa değil, zilin altında açılan pencere (`app/static/bildirimler.js`)
+- [x] Yetki ayrımı (`app/scoping.py`, `services/people.can_manage_user`):
+      - Hesap sahibi (`is_owner`): süper yetkiyi yalnız o verir ve geri alır; hesabını başkası görüp değiştiremez
+      - Süper yönetici (`is_superadmin`): bütün siteler, site yöneticisi atama, kullanıcı parolası belirleme
+      - Site yöneticisi: yalnız atandığı siteler (`site_managers`); parola yazamaz, bağlantı gönderir
+      - Apartman yöneticisi: yalnız bloğu
+      Kayıt değiştiren her yeni adres `scoping.check_site` / `check_manages` ile denetlenir ve `tests/test_site_isolation.py`
+      listesine eklenir (unutulursa test hata verir)
 - [x] Tekrar eden parçalar tek yerde: `_kapsam.html`, `_borc_durumu.html`, `open_totals`
 
 ## Yapılacaklar
 ### Gerçek kullanıma geçmeden önce
-- [ ] **Yönetici hesabının gizliliği (kullanıcıya hatırlat):** hesabın bilgilerini yalnız sahibi görüp değiştirebilsin.
-      Şu an her site yöneticisi, diğer yöneticilerin ad ve e-postasını görüp parolasını değiştirebiliyor.
 - [ ] Git geçmişindeki eski `apartio.db`, Excel ve içe aktarma dosyalarında kalan gerçek isimlerin temizlenmesi.
       Kullanıcı kendisi yapacak, aklında; her seferinde hatırlatma.
 - [ ] KVKK bilgilerini `.env`'e yazmak (`APARTIO_KVKK_...`) ve metinleri hukukçuya okutmak
-- [ ] Site yöneticisini kendi sitesiyle sınırlamak (şu an bütün siteleri görüyor; blok yöneticisi sınırlı)
 - [ ] Kendi sunucuya geçiş: yeni `.env`, yeni `APARTIO_SECRET_KEY`, demo hesaplar ve demo veriler taşınmaz.
 - [ ] Gerçek verileri yöneticilerin sıfırdan girmesi
 

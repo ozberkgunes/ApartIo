@@ -1,7 +1,7 @@
-"""İlk site yöneticisi hesabını oluşturur. Çalıştırma: python create_admin.py
+"""Hesap sahibini (bütün siteleri gören süper yönetici) oluşturur. Çalıştırma: python create_admin.py
 
 Tablolar yoksa oluşturur (create_all), ardından interaktif olarak e-posta,
-ad soyad ve şifre sorup tek bir site yöneticisi kaydeder. Demo verisi basmaz.
+ad soyad ve şifre sorup tek bir süper yönetici kaydeder. Site yöneticilerini o hesap uygulamadan ekler. Demo verisi basmaz.
 E-posta zaten kayıtlıysa o hesabın parolasını yeniler (parolasını unutan yönetici için).
 """
 
@@ -47,10 +47,11 @@ def main() -> None:
         admin = models.User(
             email=email, full_name=full_name or "Site Yöneticisi",
             role=models.ROLE_SITE_MANAGER, password_hash=hash_password(password),
+            is_superadmin=True, is_owner=True,
         )
         db.add(admin)
         db.commit()
-        print(f"Site yöneticisi oluşturuldu: {email}")
+        print(f"Süper yönetici oluşturuldu: {email}")
     finally:
         db.close()
 

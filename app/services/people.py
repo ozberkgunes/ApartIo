@@ -4,10 +4,9 @@ import re
 from dataclasses import dataclass, field
 from datetime import date
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import models
+from .. import models, scoping
 
 NAME_MAX_LENGTH = 120
 
@@ -54,8 +53,43 @@ def natural_key(number: str) -> tuple:
 def can_edit_contact(manager: models.User, person: models.User) -> bool:
     """Telefon giriş kimliğidir: açılmış hesabınkini ve yöneticilerinkini yalnız site yöneticisi değiştirir."""
     if manager.role == models.ROLE_SITE_MANAGER:
-        return True
+        return can_manage_user(manager, person)
     return person.role == models.ROLE_RESIDENT and not person.password_hash
+
+
+def site_ids_of(person: models.User) -> set[int]:
+    """Kişinin bağlı olduğu siteler: oturduğu ve yönettiği yerler; hiçbiri yoksa kaydının açıldığı/son oturduğu."""
+    sites = {o.apartment.block.site_id for o in person.occupancies if o.end_date is None}
+    if person.block:
+        sites.add(person.block.site_id)
+    if sites:
+        return sites
+    past = {o.apartment.block.site_id for o in person.occupancies}
+    return past | ({person.site_id} if person.site_id else set())
+
+
+def can_manage_user(manager: models.User, person: models.User) -> bool:
+    """Hesabı düzenleme, kapatma ve parola bağlantısı üretme yetkisi.
+
+    Hesap başka bir sitenin verisini de açıyorsa (iki sitede dairesi olan kişi) onu yalnız her iki
+    siteyi yöneten ya da süper yönetici yönetebilir.
+    """
+    if person.id == manager.id:
+        return True
+    if person.is_owner:
+        return False
+    if person.is_superadmin:
+        return manager.is_owner
+    if manager.is_superadmin:
+        return True
+    if person.role == models.ROLE_SITE_MANAGER:
+        return False
+    if manager.role == models.ROLE_SITE_MANAGER:
+        allowed = {s.id for s in manager.managed_sites}
+    else:
+        allowed = {manager.block.site_id} if manager.block else set()
+    sites = site_ids_of(person)
+    return bool(sites) and sites <= allowed
 
 
 @dataclass
@@ -143,7 +177,7 @@ def save_cells(
 ) -> dict | None:
     """Formu işler. Tek bir hata ya da cevapsız soru varsa hiçbir şey yazılmaz ve None döner."""
     by_name: dict[str, list[models.User]] = {}
-    for u in db.scalars(select(models.User).where(models.User.is_active.is_(True))):
+    for u in scoping.assignable_users(db, manager):
         by_name.setdefault(fold_name(u.full_name), []).append(u)
 
     planned: list[_Person] = []

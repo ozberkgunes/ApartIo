@@ -4,10 +4,10 @@ import re
 from dataclasses import dataclass
 from datetime import date
 
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..models import Apartment, Block, Site, UnitType
+from ..models import Apartment, Block, Site, UnitType, User
+from .. import scoping
 from . import finance, unit_types
 
 MAX_BLOCKS, MAX_FLATS_PER_BLOCK, MAX_FLATS = 50, 500, 3000
@@ -109,7 +109,7 @@ def _read_dues(data: dict, amounts: dict, blocks) -> tuple[str, date, bool] | No
     return period, due_date, dues.get("generate") is True
 
 
-def create_site(db: Session, data: dict) -> SetupResult:
+def create_site(db: Session, data: dict, user: User) -> SetupResult:
     site_data = data.get("site") if isinstance(data.get("site"), dict) else {}
     site_name = _required(site_data.get("name"), 120, 0, "Site adı")
     address = _text(site_data.get("address"), 255)
@@ -119,11 +119,11 @@ def create_site(db: Session, data: dict) -> SetupResult:
     blocks = _read_blocks(data, amounts)
     dues = _read_dues(data, amounts, blocks)
     # Çift gönderime karşı da korur
-    if db.scalar(select(Site.id).where(func.lower(Site.name) == site_name.lower())) is not None:
+    if any(s.name.lower() == site_name.lower() for s in scoping.scoped_sites(db, user)):
         raise SetupError(0, f"{site_name} adında bir site zaten var.")
 
     try:
-        site = Site(name=site_name, address=address or None)
+        site = Site(name=site_name, address=address or None, managers=[user])
         db.add(site)
         db.flush()
         db.add_all(UnitType(site_id=site.id, name=n, dues_amount=a) for n, a in amounts.items())

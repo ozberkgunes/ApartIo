@@ -29,7 +29,6 @@ işleri yapar; kurulum sihirbazı, toplu borçlandırma, Hızlı Giriş ve rapor
 - Listeler sayfalanmıyor, bütün kayıtlar birden gelir.
 - İş kurallarının bir kısmı (tahsilat, borç, talep, mesaj) `app/routers/` içinde, formlarla iç içe.
 - Talebe fotoğraf eklenemiyor.
-- Site yöneticisi sistemdeki **bütün** siteleri görür. Aynı uygulamayı farklı siteler kullanacaksa önce bu ayrılmalı.
 
 ## Aşama 0: Ön koşullar
 
@@ -41,8 +40,8 @@ Mağaza uygulamasından önce bitmeli. PWA görünümü (Aşama 1'in ilk kısmı
 - [x] Giriş denemesi sınırı
 - [x] Parola değişince ve hesap kapanınca bütün oturumların düşmesi
 - [x] Kullanıcının kendi parolasını değiştirmesi, "parolamı unuttum" akışı
-- [ ] Yönetici hesabının gizliliği (`CLAUDE.md` içindeki madde)
-- [ ] Yönetici–site ataması: blok yöneticisi kendi bloğuyla sınırlı, site yöneticisi ise henüz bütün siteleri görüyor
+- [x] Yönetici hesabının gizliliği
+- [x] Yönetici–site ataması: site yöneticisi yalnız atandığı siteleri görür
 - [x] KVKK aydınlatma metni (`/kvkk`) ve gizlilik politikası (`/gizlilik`) sayfaları
 - [ ] Bu sayfalar için `.env` içindeki `APARTIO_KVKK_...` bilgilerini doldurmak ve metni bir hukukçuya okutmak
 
@@ -156,7 +155,6 @@ Mağaza uygulamasından önce bitmeli. PWA görünümü (Aşama 1'in ilk kısmı
 | PWA ile başlamak | Evet | Şimdi |
 | İlk mağaza sürümü kime | Sakinlere | Aşama 2'den önce |
 | Flutter / React Native | Flutter: iki platformda aynı görünüm, bina sahnesi için uygun. Ekip JavaScript biliyorsa React Native | Aşama 3'ten önce |
-| Tek site mi, birçok site mi | Birçok siteyse yönetici–site ataması önce yapılır | Aşama 2'den önce |
 | Mağaza hesabı bireysel mi, şirket mi | Şirket varsa şirket | Aşama 4'ten çok önce, onay zaman alır |
 
 ## Sıra

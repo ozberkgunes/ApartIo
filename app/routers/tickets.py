@@ -95,11 +95,13 @@ def ticket_detail(
         raise HTTPException(404, "Talep bulunamadı")
     if not scoping.can_access_ticket(db, user, ticket):
         raise HTTPException(403, "Bu talebe erişim yetkiniz yok.")
-    staff_list = scoping.scoped_staff(db, user) if user.role in models.MANAGER_ROLES else []
+    block = ticket.apartment.block
+    can_manage = scoping.manages_block(db, user, block)
+    staff_list = [s for s in scoping.scoped_staff(db, user) if s.site_id == block.site_id] if can_manage else []
     return templates.TemplateResponse(
         request,
         "tickets/detail.html",
-        {"user": user, "ticket": ticket, "staff_list": staff_list},
+        {"user": user, "ticket": ticket, "staff_list": staff_list, "can_manage": can_manage},
     )
 
 
@@ -113,8 +115,7 @@ def update_ticket_status(
     ticket = db.get(models.Ticket, ticket_id)
     if ticket is None:
         raise HTTPException(404, "Talep bulunamadı")
-    if not scoping.can_access_ticket(db, user, ticket):
-        raise HTTPException(403, "Bu talebe erişim yetkiniz yok.")
+    scoping.check_manages(db, user, ticket.apartment)
     if status not in models.TICKET_STATUS_LABELS:
         raise HTTPException(400, "Geçersiz durum")
     ticket.status = status
@@ -167,15 +168,14 @@ def create_work_order_from_ticket(
     ticket = db.get(models.Ticket, ticket_id)
     if ticket is None:
         raise HTTPException(404, "Talep bulunamadı")
-    if not scoping.can_access_ticket(db, user, ticket):
-        raise HTTPException(403, "Bu talebe erişim yetkiniz yok.")
+    scoping.check_manages(db, user, ticket.apartment)
     block = ticket.apartment.block
     db.add(
         models.WorkOrder(
             site_id=block.site_id,
             block_id=block.id,
             ticket_id=ticket.id,
-            staff_id=int(staff_id) if staff_id else None,
+            staff_id=scoping.check_staff(db, staff_id, block.site_id),
             title=ticket.title,
             description=f"{ticket.apartment.label} — {ticket.description}",
             due_date=date.fromisoformat(due_date) if due_date else None,

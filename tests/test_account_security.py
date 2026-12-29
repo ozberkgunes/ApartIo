@@ -53,8 +53,14 @@ def test_password_change_signs_out_other_devices(client, other_device, seed_data
     assert login(client, password=NEW).status_code == 303
 
 
+def make_super(db, user):
+    user.is_superadmin = user.is_owner = True
+    db.commit()
+
+
 def test_admin_reset_and_reset_link_sign_out(client, other_device, db_session, seed_data):
     resident = seed_data["resident"]
+    make_super(db_session, seed_data["admin"])
     login(other_device)
     login(client, "admin@test")
     client.post(f"/users/{resident.id}/edit", data={
@@ -68,7 +74,8 @@ def test_admin_reset_and_reset_link_sign_out(client, other_device, db_session, s
     assert not signed_in(other_device)
 
 
-def test_admin_changing_own_password_stays_signed_in(client, seed_data):
+def test_admin_changing_own_password_stays_signed_in(client, db_session, seed_data):
+    make_super(db_session, seed_data["admin"])
     login(client, "admin@test")
     client.post(f"/users/{seed_data['admin'].id}/edit", data={
         "email": "admin@test", "full_name": "Admin", "role": "site_manager", "password": NEW}, follow_redirects=False)

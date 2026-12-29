@@ -3,7 +3,6 @@ from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import models, scoping
@@ -34,16 +33,17 @@ def parse_amount(raw: str) -> Decimal:
     return amount
 
 
-def scope_options(db: Session) -> list[dict]:
+def scope_options(db: Session, user: models.User) -> list[dict]:
     options = []
-    for site in db.scalars(select(models.Site).order_by(models.Site.name)):
+    for site in scoping.scoped_sites(db, user):
         options.append({"value": f"site:{site.id}", "label": f"{site.name} (tüm site)"})
         for block in site.blocks:
             options.append({"value": f"block:{block.id}", "label": block.full_name})
     return options
 
 
-def parse_scope(db: Session, scope: str) -> tuple[int, int | None]:
+def parse_scope(db: Session, user: models.User, scope: str) -> tuple[int, int | None]:
+    """Site yöneticisinin formda seçtiği kapsam; yönetmediği site reddedilir."""
     kind, _, raw_id = scope.partition(":")
     if not raw_id.isdigit():
         raise HTTPException(400, "Geçersiz kapsam")
@@ -51,19 +51,15 @@ def parse_scope(db: Session, scope: str) -> tuple[int, int | None]:
         site = db.get(models.Site, int(raw_id))
         if site is None:
             raise HTTPException(404, "Site bulunamadı")
+        scoping.check_site(db, user, site.id)
         return site.id, None
     if kind == "block":
         block = db.get(models.Block, int(raw_id))
         if block is None:
             raise HTTPException(404, "Blok bulunamadı")
+        scoping.check_site(db, user, block.site_id)
         return block.site_id, block.id
     raise HTTPException(400, "Geçersiz kapsam")
-
-
-def _surcharge_sites(db: Session, user: models.User) -> list[models.Site]:
-    if user.role == ROLE_SITE_MANAGER:
-        return list(db.scalars(select(models.Site)))
-    return [user.block.site] if user.block else []
 
 
 @router.get("/dues")
@@ -73,9 +69,9 @@ def list_dues(
     db: Session = Depends(get_db),
 ):
     dues_list = scoping.scoped_dues(db, user)
-    options = scope_options(db) if user.role == ROLE_SITE_MANAGER else []
+    options = scope_options(db, user) if user.role == ROLE_SITE_MANAGER else []
     surcharge_proposals = []
-    for site in _surcharge_sites(db, user):
+    for site in scoping.scoped_sites(db, user):
         proposal = finance.surcharge_proposal(db, site)
         if proposal:
             surcharge_proposals.append({"site": site, **proposal})
@@ -88,7 +84,7 @@ def list_dues(
             "scope_options": options,
             "surcharge_proposals": surcharge_proposals,
             "has_type_amounts": any(
-                t.dues_amount for s in _surcharge_sites(db, user) for t in type_service.site_types(db, s.id)
+                t.dues_amount for s in scoping.scoped_sites(db, user) for t in type_service.site_types(db, s.id)
             ),
         },
     )
@@ -103,6 +99,7 @@ def apply_surcharge(
     site = db.get(models.Site, site_id)
     if site is None:
         raise HTTPException(404, "Site bulunamadı")
+    scoping.check_site(db, user, site_id)
     result = finance.apply_surcharge(db, site)
     if result is None:
         return RedirectResponse(
@@ -174,7 +171,7 @@ def create_dues(
             raise HTTPException(403, "Size atanmış bir blok yok.")
         site_id, block_id = user.block.site_id, user.block_id
     else:
-        site_id, block_id = parse_scope(db, scope)
+        site_id, block_id = parse_scope(db, user, scope)
     if mode == "by_type":
         return _create_dues_by_type(db, site_id, block_id, period, date.fromisoformat(due_date), description, bool(generate))
     if not amount.strip():
@@ -201,7 +198,9 @@ def generate_debts(
     dues = db.get(models.DuesDefinition, dues_id)
     if dues is None:
         raise HTTPException(404, "Aidat tanımı bulunamadı")
-    if user.role == ROLE_BUILDING_MANAGER and dues.block_id != user.block_id:
+    if user.role == ROLE_SITE_MANAGER:
+        scoping.check_site(db, user, dues.site_id)
+    elif dues.block_id != user.block_id:
         raise HTTPException(403, "Bu aidat tanımı için borç üretme yetkiniz yok.")
     count = _generate_and_notify(db, dues)
     if count:
@@ -220,6 +219,7 @@ def undo_generated_debts(
     dues = db.get(models.DuesDefinition, dues_id)
     if dues is None:
         raise HTTPException(404, "Aidat tanımı bulunamadı")
+    scoping.check_site(db, user, dues.site_id)
     deleted = skipped = 0
     for debt in list(dues.debts):
         if debt.payments:

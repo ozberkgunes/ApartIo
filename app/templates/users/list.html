@@ -11,7 +11,7 @@
   <table class="table table-hover align-middle data-table">
     <thead>
       <tr>
-        <th>Ad Soyad</th><th>E-posta</th><th>Telefon</th><th>Rol</th><th>Blok</th><th>Durum</th>
+        <th>Ad Soyad</th><th>E-posta</th><th>Telefon</th><th>Rol</th><th>Yönettiği yer</th><th>Durum</th>
         {% if user.role == 'site_manager' %}<th></th>{% endif %}
       </tr>
     </thead>
@@ -22,12 +22,13 @@
         <td>{{ u.email or '—' }}</td>
         <td>{{ u.phone or '—' }}</td>
         <td><span class="badge text-bg-secondary">{{ u.role_label }}</span></td>
-        <td>{{ u.block.full_name if u.block else '—' }}</td>
+        <td>{{ u.block.full_name if u.block else (u.managed_sites | map(attribute='name') | join(', ') or '—') }}</td>
         <td>
           {% include "_hesap_durumu.html" %}
         </td>
         {% if user.role == 'site_manager' %}
         <td class="text-end">
+          {% if u.id in manageable %}
           <a href="/users/{{ u.id }}/edit" class="btn btn-sm btn-outline-primary">Düzenle</a>
           {% if u.is_active %}
           <form method="post" action="/invites" class="d-inline">
@@ -41,6 +42,7 @@
               {{ 'Pasifleştir' if u.is_active else 'Aktifleştir' }}
             </button>
           </form>
+          {% endif %}
           {% endif %}
         </td>
         {% endif %}

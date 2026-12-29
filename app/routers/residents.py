@@ -2,7 +2,6 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import models, scoping
@@ -31,13 +30,9 @@ def list_residents(
     if q.strip():
         needle = q.strip().lower()
         occupancies = [o for o in occupancies if needle in o.user.full_name.lower()]
-    apartments = scoping.scoped_apartments(db, user)
-    # Yöneticiler de dairede malik/kiracı olabilir — tüm aktif kullanıcılar seçilebilir
-    residents = db.scalars(
-        select(models.User)
-        .where(models.User.is_active.is_(True))
-        .order_by(models.User.full_name)
-    ).all()
+    managed = {b.id for b in scoping.scoped_blocks(db, user)}
+    apartments = [a for a in scoping.scoped_apartments(db, user) if a.block_id in managed]
+    residents = scoping.assignable_users(db, user)
     return templates.TemplateResponse(
         request,
         "residents/list.html",
@@ -136,8 +131,9 @@ def add_occupancy(
     apartment = db.get(models.Apartment, apartment_id)
     if apartment is None:
         raise HTTPException(404, "Daire bulunamadı")
-    if not scoping.can_access_apartment(db, user, apartment):
-        raise HTTPException(403, "Bu daireye erişim yetkiniz yok.")
+    scoping.check_manages(db, user, apartment)
+    if user_id not in {u.id for u in scoping.assignable_users(db, user)}:
+        raise HTTPException(403, "Bu kişiyi daireye yazma yetkiniz yok.")
     if occ_type not in models.OCC_TYPE_LABELS:
         raise HTTPException(400, "Geçersiz tip")
     if apartment._active_by_type(occ_type):
@@ -166,8 +162,7 @@ def end_occupancy(
     occupancy = db.get(models.Occupancy, occupancy_id)
     if occupancy is None:
         raise HTTPException(404, "Kayıt bulunamadı")
-    if not scoping.can_access_apartment(db, user, occupancy.apartment):
-        raise HTTPException(403, "Bu daireye erişim yetkiniz yok.")
+    scoping.check_manages(db, user, occupancy.apartment)
     occupancy.end_date = date.today()
     db.commit()
     return RedirectResponse("/residents?msg=Kayıt sonlandırıldı", status_code=303)

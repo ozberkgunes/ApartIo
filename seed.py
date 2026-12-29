@@ -49,7 +49,7 @@ def main() -> None:
         pw = hash_password(PASSWORD)
         admin = models.User(
             email=ADMIN_EMAIL, full_name="Selin Öztürk", phone="0532 111 11 11",
-            role=models.ROLE_SITE_MANAGER, password_hash=pw,
+            role=models.ROLE_SITE_MANAGER, password_hash=pw, is_superadmin=True, is_owner=True, managed_sites=[site],
         )
         blok_yonetici = models.User(
             email="blok@apart.io", full_name="Murat Kaya", phone="0532 222 22 22",

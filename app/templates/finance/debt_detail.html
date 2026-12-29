@@ -43,7 +43,7 @@
         {% endfor %}
       </div>
       {% endif %}
-      {% if user.role in ('site_manager', 'building_manager') and late_fee_billable > 0 %}
+      {% if can_manage and late_fee_billable > 0 %}
       <form method="post" action="/debts/{{ debt.id }}/late-fee" class="mt-2"
             onsubmit="return confirm('{{ late_fee_billable | tl }} gecikme tazminatı ayrı borç olarak tahakkuk ettirilecek. Devam edilsin mi?')">
         <button type="submit" class="btn btn-outline-danger w-100">Gecikme Tazminatı Tahakkuk Et</button>
@@ -52,7 +52,7 @@
     </div></div>
     {% endif %}
 
-    {% if user.role in ('site_manager', 'building_manager') and debt.status != 'paid' %}
+    {% if can_manage and debt.status != 'paid' %}
     <div class="card mt-3"><div class="card-body">
       <h6 class="card-title">Tahsilat Kaydet</h6>
       <form method="post" action="/debts/{{ debt.id }}/pay" class="row g-2">

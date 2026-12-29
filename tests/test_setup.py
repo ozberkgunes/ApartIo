@@ -228,7 +228,7 @@ def test_flat_form_sets_type_and_site_delete_removes_types(client, db_session, s
     db_session.expire_all()
     assert flat.unit_type == "4+1"
     assert '<option value="4+1" selected>' in client.get(f"/apartments/{flat.id}/edit").text
-    empty = models.Site(name="Boş")
+    empty = models.Site(name="Boş", managers=[seed_data["admin"]])
     db_session.add(empty)
     db_session.flush()
     db_session.add(models.UnitType(site_id=empty.id, name="1+1"))

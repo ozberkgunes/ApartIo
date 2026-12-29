@@ -20,6 +20,7 @@ from ..auth import (
 from ..database import get_db
 from ..services import login_guard
 from ..services import notify as notify_service
+from ..services.people import can_manage_user, site_ids_of
 from ..templating import templates
 
 router = APIRouter()
@@ -69,6 +70,19 @@ def forgot_form(request: Request):
     return templates.TemplateResponse(request, "parolami_unuttum.html", {"sent": False, "error": None})
 
 
+def _reset_helpers(db: Session, person: models.User) -> set[int]:
+    """Kişiye bağlantı üretebilecek yöneticiler: sitesine atanmış olanlar, yoksa süper yöneticiler."""
+    able = [
+        m for m in db.scalars(select(models.User).where(
+            models.User.role == models.ROLE_SITE_MANAGER, models.User.is_active.is_(True), models.User.id != person.id
+        ))
+        if can_manage_user(m, person)
+    ]
+    sites = site_ids_of(person)
+    assigned = {m.id for m in able if sites & {s.id for s in m.managed_sites}}
+    return assigned or {m.id for m in able}
+
+
 @router.post("/parolami-unuttum")
 def forgot_password(request: Request, email: str = Form(""), db: Session = Depends(get_db)):
     """Site yöneticisine haber verir; yönetici parola yenileme bağlantısı gönderir.
@@ -83,14 +97,11 @@ def forgot_password(request: Request, email: str = Form(""), db: Session = Depen
     repeated = login_guard.seen_within(db, account, FORGOT_REPEAT)
     login_guard.record(db, account, ip)
     if not repeated:
-        managers = set(db.scalars(
-            select(models.User.id).where(models.User.role == models.ROLE_SITE_MANAGER, models.User.is_active.is_(True))
-        ))
         for person in users_by_identifier(db, email):
             notify_service.notify(
-                db, managers, f"Parola yenileme isteği: {person.full_name}",
+                db, _reset_helpers(db, person), f"Parola yenileme isteği: {person.full_name}",
                 "Bağlantıyı yalnız kişinin sizde kayıtlı telefonuna gönderin.",
-                link=f"/invites?kisi={person.id}", exclude_user_id=person.id,
+                link=f"/invites?kisi={person.id}",
             )
     return templates.TemplateResponse(request, "parolami_unuttum.html", {"sent": True, "error": None})
 

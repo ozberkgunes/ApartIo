@@ -76,7 +76,8 @@ def seed_data(db_session):
     db_session.add_all(apartments)
     db_session.flush()
 
-    admin = models.User(email="admin@test", full_name="Admin", role=models.ROLE_SITE_MANAGER, password_hash=pw)
+    admin = models.User(email="admin@test", full_name="Admin", role=models.ROLE_SITE_MANAGER, password_hash=pw,
+                        managed_sites=[site])
     manager = models.User(email="manager@test", full_name="Yönetici A", role=models.ROLE_BUILDING_MANAGER,
                           block_id=block_a.id, password_hash=pw)
     resident = models.User(email="resident@test", full_name="Sakin", role=models.ROLE_RESIDENT, password_hash=pw)

@@ -22,7 +22,7 @@ def list_announcements(
     db: Session = Depends(get_db),
 ):
     announcements = scoping.scoped_announcements(db, user)
-    options = scope_options(db) if user.role == ROLE_SITE_MANAGER else []
+    options = scope_options(db, user) if user.role == ROLE_SITE_MANAGER else []
     return templates.TemplateResponse(
         request,
         "announcements/list.html",
@@ -43,7 +43,7 @@ def create_announcement(
             raise HTTPException(403, "Size atanmış bir blok yok.")
         site_id, block_id = user.block.site_id, user.block_id
     else:
-        site_id, block_id = parse_scope(db, scope)
+        site_id, block_id = parse_scope(db, user, scope)
     announcement = models.Announcement(
         site_id=site_id,
         block_id=block_id,
@@ -73,7 +73,9 @@ def delete_announcement(
     announcement = db.get(models.Announcement, announcement_id)
     if announcement is None:
         raise HTTPException(404, "Duyuru bulunamadı")
-    if user.role != ROLE_SITE_MANAGER and announcement.created_by != user.id:
+    if user.role == ROLE_SITE_MANAGER:
+        scoping.check_site(db, user, announcement.site_id)
+    elif announcement.created_by != user.id:
         raise HTTPException(403, "Sadece kendi duyurunuzu silebilirsiniz.")
     db.delete(announcement)
     db.commit()

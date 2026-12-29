@@ -4,10 +4,9 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import models
+from .. import models, scoping
 from ..auth import require_role
 from ..database import get_db
 from ..models import ROLE_SITE_MANAGER
@@ -33,7 +32,7 @@ def save_setup(
     db: Session = Depends(get_db),
 ):
     try:
-        result = setup_service.create_site(db, data)
+        result = setup_service.create_site(db, data, user)
     except setup_service.SetupError as exc:
         return JSONResponse({"step": exc.step, "error": str(exc)}, status_code=422)
     msg = f"{result.site.name} kuruldu: {result.flat_count} daire"
@@ -56,17 +55,18 @@ def _types_page(request, db, user, site, rows=None, error=None):
         "structure/unit_types.html",
         {
             "user": user, "site": site, "rows": rows or [], "error": error,
-            "sites": db.scalars(select(models.Site).order_by(models.Site.name)).all(),
+            "sites": scoping.scoped_sites(db, user),
             "untyped": counts.get(None, 0), "common_types": type_service.COMMON_TYPES,
         },
         status_code=422 if error else 200,
     )
 
 
-def _site(db: Session, site_id: int) -> models.Site:
+def _site(db: Session, user: models.User, site_id: int) -> models.Site:
     site = db.get(models.Site, site_id)
     if site is None:
         raise HTTPException(404, "Site bulunamadı")
+    scoping.check_site(db, user, site_id)
     return site
 
 
@@ -78,9 +78,9 @@ def list_unit_types(
     db: Session = Depends(get_db),
 ):
     if site_id is not None:
-        site = _site(db, site_id)
+        site = _site(db, user, site_id)
     else:
-        site = db.scalars(select(models.Site).order_by(models.Site.name)).first()
+        site = next(iter(scoping.scoped_sites(db, user)), None)
     return _types_page(request, db, user, site)
 
 
@@ -96,7 +96,7 @@ def save_unit_types(
     db: Session = Depends(get_db),
 ):
     raw_site = str(form.get("site_id") or "")
-    site = _site(db, int(raw_site) if raw_site.isdigit() else 0)
+    site = _site(db, user, int(raw_site) if raw_site.isdigit() else 0)
     existing = {str(t.id): t for t in type_service.site_types(db, site.id)}
     counts = type_service.flat_counts(db, site.id)
     rows, names, error = [], set(), None
@@ -154,6 +154,7 @@ def delete_unit_type(
     if unit_type is None:
         raise HTTPException(404, "Daire tipi bulunamadı")
     site_id, name = unit_type.site_id, unit_type.name
+    scoping.check_site(db, user, site_id)
     used = type_service.flat_counts(db, site_id).get(name, 0)
     if used:
         return RedirectResponse(
