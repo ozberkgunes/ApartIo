@@ -76,10 +76,10 @@
         <li class="nav-item"><a class="nav-link {{ aktif(['/announcements']) }}" href="/announcements">Duyurular</a></li>
       </ul>
       {% include "_tema_dugmesi.html" %}
-      <a class="nav-link zil text-light position-relative me-3" href="/notifications" title="Bildirimler" aria-label="Bildirimler"{% if yol == '/notifications' %} aria-current="page"{% endif %}>
+      <button type="button" id="zil" class="nav-link zil text-light position-relative me-3" title="Bildirimler" aria-label="Bildirimler" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9ZM10 20a2.2 2.2 0 0 0 4 0"/></svg>
         <span id="notifBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none"></span>
-      </a>
+      </button>
       <a class="nav-link navbar-text me-3 {{ aktif(['/hesabim']) }}" href="/hesabim" title="Hesabım">
         {{ user.full_name }}
         <span class="badge text-bg-secondary ms-1">{{ user.role_label }}</span>
@@ -88,6 +88,14 @@
     </div>
   </div>
 </nav>
+<dialog id="bildirimler" class="bildirimler" aria-labelledby="bildirimBaslik">
+  <div class="bildirim-ust">
+    <h5 id="bildirimBaslik">Bildirimler</h5>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-tumu>Tümünü okundu yap</button>
+    <button type="button" class="btn-close" data-kapat aria-label="Kapat"></button>
+  </div>
+  <div class="bildirim-liste"></div>
+</dialog>
 {% endif %}
 <main class="container py-4">
   {% if request.query_params.get('msg') %}
@@ -118,18 +126,7 @@
   });
 </script>
 {% if user %}
-<script>
-  fetch("/notifications/unread-count")
-    .then(function (r) { return r.json(); })
-    .then(function (d) {
-      if (d.count > 0) {
-        var badge = document.getElementById("notifBadge");
-        badge.textContent = d.count > 99 ? "99+" : d.count;
-        badge.classList.remove("d-none");
-      }
-    })
-    .catch(function () {});
-</script>
+<script src="/static/bildirimler.js"></script>
 {% endif %}
 {% block scripts %}{% endblock %}
 </body>

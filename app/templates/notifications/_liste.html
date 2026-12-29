@@ -1,0 +1,12 @@
+{# Zil penceresinin içi: bildirimler.js açılınca ve "Tümünü okundu yap" sonrası yükler #}
+<div class="list-group list-group-flush" data-okunmamis="{{ notifications | rejectattr('is_read') | list | length }}">
+  {% for n in notifications %}
+  <a href="/notifications/{{ n.id }}/go" class="list-group-item list-group-item-action {{ '' if n.is_read else 'list-group-item-warning' }}">
+    <strong>{{ n.title }}</strong>{% if not n.is_read %}<span class="visually-hidden"> (okunmadı)</span>{% endif %}
+    {% if n.body %}<div class="small">{{ n.body }}</div>{% endif %}
+    <div class="small text-muted">{{ n.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
+  </a>
+  {% else %}
+  <div class="list-group-item text-muted text-center py-4">Henüz bildiriminiz yok.</div>
+  {% endfor %}
+</div>

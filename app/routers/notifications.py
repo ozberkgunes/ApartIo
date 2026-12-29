@@ -18,6 +18,7 @@ def list_notifications(
     user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    """Zil penceresinin içeriği (tam sayfa değil)."""
     notifications = db.scalars(
         select(models.Notification)
         .where(models.Notification.user_id == user.id)
@@ -25,7 +26,7 @@ def list_notifications(
         .limit(100)
     ).all()
     return templates.TemplateResponse(
-        request, "notifications/list.html", {"user": user, "notifications": notifications}
+        request, "notifications/_liste.html", {"notifications": notifications}
     )
 
 
@@ -39,6 +40,7 @@ def unread_count(
 
 @router.post("/notifications/read-all")
 def mark_all_read(
+    request: Request,
     user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -48,7 +50,7 @@ def mark_all_read(
         .values(is_read=True)
     )
     db.commit()
-    return RedirectResponse("/notifications?msg=Tümü okundu işaretlendi", status_code=303)
+    return list_notifications(request, user, db)
 
 
 @router.get("/notifications/{notification_id}/go")
@@ -62,4 +64,4 @@ def open_notification(
         raise HTTPException(404, "Bildirim bulunamadı")
     notification.is_read = True
     db.commit()
-    return RedirectResponse(notification.link or "/notifications", status_code=303)
+    return RedirectResponse(notification.link or "/", status_code=303)
