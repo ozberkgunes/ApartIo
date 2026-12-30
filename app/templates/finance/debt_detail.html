@@ -58,7 +58,7 @@
       <form method="post" action="/debts/{{ debt.id }}/pay" class="row g-2">
         <div class="col-4">
           <label class="form-label">Tutar (₺)</label>
-          <input type="text" class="form-control" name="amount" value="{{ debt.remaining }}" required>
+          <input type="text" inputmode="decimal" class="form-control" name="amount" value="{{ debt.remaining }}" required>
         </div>
         <div class="col-4">
           <label class="form-label">Yöntem</label>

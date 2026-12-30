@@ -76,6 +76,8 @@ class CachedStaticFiles(StaticFiles):
         if response.status_code in (200, 304):
             vendor = path.replace("\\", "/").startswith("vendor/")
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable" if vendor else "no-cache"
+            if path == "sw.js":
+                response.headers["Service-Worker-Allowed"] = "/"  # /static altında durur, bütün sayfalarda çalışır
         return response
 
 

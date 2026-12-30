@@ -521,6 +521,20 @@ class Notification(Base):
     user: Mapped[User] = relationship()
 
 
+class PushDevice(Base):
+    """Anlık bildirim açılan telefon/tarayıcı (services/push.py)."""
+
+    __tablename__ = "push_devices"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    endpoint: Mapped[str] = mapped_column(String(700), unique=True)
+    p256dh: Mapped[str] = mapped_column(String(100))
+    auth: Mapped[str] = mapped_column(String(40))
+    kinds: Mapped[str] = mapped_column(String(100))
+    session_version: Mapped[int]  # kişinin o anki oturum sürümü; değişirse cihaz susar
+
+
 class Document(Base):
     __tablename__ = "documents"
 

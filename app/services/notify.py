@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import scoping
+from . import push
 from ..models import (
     Apartment,
     Block,
@@ -27,10 +28,11 @@ def notify(
     targets = set(user_ids)
     if exclude_user_id is not None:
         targets.discard(exclude_user_id)
-    for uid in targets:
-        db.add(Notification(user_id=uid, title=title, body=body or None, link=link))
-    if targets:
+    created = [Notification(user_id=uid, title=title, body=body or None, link=link) for uid in targets]
+    if created:
+        db.add_all(created)
         db.commit()
+        push.send(db, created)
 
 
 def managers_for_apartment(db: Session, apartment: Apartment) -> set[int]:

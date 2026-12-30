@@ -13,6 +13,7 @@
   <li>Daireniz, malik ya da kiracı olduğunuz</li>
   <li>Borçlarınız ve ödemeleriniz. Kart ya da banka hesabı bilgisi istenmez ve tutulmaz.</li>
   <li>Açtığınız talepler, eklediğiniz fotoğraflar, mesajlarınız ve bildirimleriniz. Fotoğraflar küçültülür, içindeki konum bilgisi silinir.</li>
+  <li>Anlık bildirimi açarsanız telefonunuzun bildirim adresi ve seçtiğiniz konular. Kapatınca ya da çıkış yapınca silinir.</li>
   <li>Güvenlik için hatalı giriş denemeleri ve sunucu erişim kayıtları</li>
 </ul>
 <p>Uygulama konumunuza, rehberinize ya da mikrofonunuza erişmez. Kamera yalnız talebe fotoğraf eklerken “Fotoğraf çek” düğmesine bastığınızda telefonunuzun kendi kamera ekranıyla açılır; uygulamaya yalnız gönderdiğiniz fotoğraf ulaşır.</p>
@@ -20,13 +21,14 @@
 <h5 class="mt-4">Çerezler ve cihazınızda saklananlar</h5>
 <ul>
   <li><strong>Oturum çerezi</strong> (<code>apartio_session</code>): giriş yaptığınızı hatırlar, 7 gün geçerlidir. Uygulamanın çalışması için zorunludur.</li>
+  <li><strong>Cihaz çerezi</strong> (<code>apartio_cihaz</code>): yalnız anlık bildirimi açarsanız konur, çıkışta bu telefonun kaydını silmeye yarar.</li>
   <li><strong>Tema tercihi:</strong> gece ya da gündüz görünümü, yalnız tarayıcınızda durur.</li>
   <li><strong>Kurulum taslağı:</strong> yalnız site yöneticilerinde, sekme kapanınca silinir.</li>
 </ul>
 <p>Reklam, izleme ya da istatistik çerezi yoktur.</p>
 
 <h5 class="mt-4">Kimlerle paylaşılır?</h5>
-<p>Kayıtlarınızı sitenizin ve bloğunuzun yöneticisi görür; sistemi işleten süper yönetici de erişebilir. Aynı dairenin maliki ve kiracısı dairenin borç ve ödemelerini, taleplerini ve fotoğraflarını ortak görür; başka dairelerin sakinleri göremez. Veriler {{ bilgi(sorumlu.sunucu, 'sunucu firması ve ülke') }} üzerinde barındırılır. Verileriniz satılmaz ve reklam için paylaşılmaz.</p>
+<p>Kayıtlarınızı sitenizin ve bloğunuzun yöneticisi görür; sistemi işleten süper yönetici de erişebilir. Aynı dairenin maliki ve kiracısı dairenin borç ve ödemelerini, taleplerini ve fotoğraflarını ortak görür; başka dairelerin sakinleri göremez. Veriler {{ bilgi(sorumlu.sunucu, 'sunucu firması ve ülke') }} üzerinde barındırılır. Anlık bildirimler tarayıcınızın bildirim servisi (Google, Apple, Mozilla ya da Microsoft) üzerinden şifreli iletilir; tutar ve kişi adı yazmaz. Verileriniz satılmaz ve reklam için paylaşılmaz.</p>
 
 <h5 class="mt-4">Nasıl korunur?</h5>
 <ul>

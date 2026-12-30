@@ -11,9 +11,13 @@
       d.title = tema === "dark" ? "Gündüz moduna geç" : "Gece moduna geç";
       d.setAttribute("aria-label", d.title);
     });
+    var cubuk = document.querySelector('meta[name="theme-color"]'); // telefonun üst çubuğu menüyle aynı renk
+    if (cubuk) cubuk.content = tema === "dark" ? "#101c31" : "#1f3a5f";
     dispatchEvent(new Event("temadegisti"));
   }
   uygula(secili());
+  // Telefona kurma, "İnternet yok" sayfası ve anlık bildirim (sw.js); yalnız https'te ve kendi bilgisayarımızda çalışır
+  if (navigator.serviceWorker) navigator.serviceWorker.register("/static/sw.js", { scope: "/" }).catch(function () {});
   document.addEventListener("DOMContentLoaded", function () { uygula(secili()); });
   document.addEventListener("click", function (e) {
     if (!e.target.closest("[data-tema-dugmesi]")) return;

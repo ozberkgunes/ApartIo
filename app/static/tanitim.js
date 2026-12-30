@@ -11,11 +11,11 @@
 
   adimlar.forEach(function () { pencereler.appendChild(document.createElement("i")); });
 
-  // Hedeflerin ortak çerçevesi. Telefonda menü kapalıdır: menü düğmesi aydınlatılır.
+  // Hedeflerin ortak çerçevesi. Telefonda menü kapalıdır: menü düğmesi (alt menüde "Diğer") aydınlatılır.
   function hedefKutusu(secici) {
     if (!secici) return null;
     var gorunen = Array.from(document.querySelectorAll(secici)).filter(function (e) { return e.offsetParent; });
-    if (!gorunen.length) gorunen = [document.querySelector(".navbar-toggler")];
+    if (!gorunen.length) gorunen = Array.from(document.querySelectorAll(".alt-menu button, .navbar-toggler")).filter(function (e) { return e.getClientRects().length; }).slice(-1);
     var k = gorunen.map(function (e) { return e.getBoundingClientRect(); });
     var enAz = function (y) { return Math.min.apply(null, k.map(function (r) { return r[y]; })); };
     var enCok = function (y) { return Math.max.apply(null, k.map(function (r) { return r[y]; })); };
@@ -33,7 +33,8 @@
     isik.style.height = h.alt - h.ust + "px";
     var enSag = document.documentElement.clientWidth - kart.offsetWidth - 16;
     kart.style.left = Math.max(16, Math.min(h.sol, enSag)) + "px";
-    kart.style.top = h.alt + 14 + "px";
+    var sigar = h.alt + 14 + kart.offsetHeight <= innerHeight; // alt menüde kart yukarıda durur
+    kart.style.top = (sigar ? h.alt + 14 : Math.max(16, h.ust - 14 - kart.offsetHeight)) + "px";
   }
 
   function goster(n) {
