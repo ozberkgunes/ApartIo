@@ -62,7 +62,7 @@ def create_thread(
         f"{user.full_name} size mesaj gönderdi.",
         link=f"/messages/{thread.id}",
     )
-    return RedirectResponse(f"/messages/{thread.id}?msg=Mesaj gönderildi", status_code=303)
+    return RedirectResponse(f"/messages/{thread.id}", status_code=303)
 
 
 def _get_thread(db: Session, user: models.User, thread_id: int) -> models.MessageThread:
@@ -83,13 +83,14 @@ def thread_detail(
 ):
     thread = _get_thread(db, user, thread_id)
     # Karşı tarafın mesajlarını okundu işaretle
+    newly_read = False
     for message in thread.messages:
         if message.sender_id != user.id and message.read_at is None:
             message.read_at = datetime.now()
+            newly_read = True  # pencere kapanınca listedeki okunmamış sayısı yenilensin
     db.commit()
-    return templates.TemplateResponse(
-        request, "messages/thread.html", {"user": user, "thread": thread}
-    )
+    context = {"user": user, "thread": thread, "newly_read": newly_read}
+    return window_response(request, "messages/_yazisma.html", context, "/messages", f"mesaj-{thread.id}")
 
 
 @router.post("/messages/{thread_id}/reply")

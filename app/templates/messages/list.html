@@ -13,7 +13,7 @@
       {% set unread = t.unread_count_for(user.id) %}
       <tr class="{{ 'fw-bold' if unread }}">
         <td>
-          <a href="/messages/{{ t.id }}">{{ t.subject }}</a>
+          <a href="/messages/{{ t.id }}" data-pencere>{{ t.subject }}</a>
           {% if unread %}<span class="badge rounded-pill text-bg-danger ms-1">{{ unread }}</span>{% endif %}
         </td>
         <td>{{ t.other_user(user.id).full_name }}</td>
@@ -22,7 +22,7 @@
             {{ t.last_message.created_at.strftime('%d.%m.%Y %H:%M') }} — {{ t.last_message.body | truncate(50) }}
           {% endif %}
         </td>
-        <td><a href="/messages/{{ t.id }}" class="btn btn-sm btn-outline-primary">Aç</a></td>
+        <td><a href="/messages/{{ t.id }}" data-pencere class="btn btn-sm btn-outline-primary">Aç</a></td>
       </tr>
       {% else %}
       <tr><td colspan="4" class="text-muted text-center">Henüz mesajlaşma yok.</td></tr>

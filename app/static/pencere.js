@@ -20,6 +20,12 @@
     govde.scrollTop = 0;
   };
 
+  const sonaKaydir = () => { // yazışma en yeni mesajdan açılır
+    const son = icerik.querySelector('[data-sona]');
+    if (son) son.scrollTop = son.scrollHeight;
+  };
+  kabuk.addEventListener('shown.bs.modal', sonaKaydir); // içerik, pencere görünmeden gelmiş olabilir
+
   const getir = async (adres, secenek = {}) => {
     const benim = ++sira;
     const yanit = await fetch(adres, { cache: 'no-store', ...secenek, headers: { 'X-Pencere': '1' } });
@@ -31,6 +37,8 @@
     if (!yanit.headers.has('X-Pencere')) return location.assign(yanit.url); // liste ya da giriş sayfası
     icerik.innerHTML = metin;
     kutu.classList.toggle('modal-xl', !!icerik.querySelector('[data-genis]'));
+    if (icerik.querySelector('[data-yenile]')) degisti = true;
+    sonaKaydir();
     document.dispatchEvent(new Event('pencere:doldu'));
   };
 
@@ -70,12 +78,12 @@
   });
 
   const adrestenAc = () => {
-    const talep = location.hash.match(/^#talep-(\d+)$/);
-    const kisi = location.hash.match(/^#kullanici-(\d+)$/);
-    const yeni = location.hash === '#yeni' && document.querySelector('a[data-pencere=yeni]');
-    if (!talep && !kisi && !yeni) return;
+    const [, tur, no] = location.hash.match(/^#(talep|kullanici|mesaj)-(\d+)$/) || [];
+    const adres = tur ? { talep: `/tickets/${no}`, kullanici: `/users/${no}/edit`, mesaj: `/messages/${no}` }[tur]
+      : location.hash === '#yeni' && document.querySelector('a[data-pencere=yeni]')?.href;
+    if (!adres) return;
     history.replaceState(null, '', location.pathname + location.search);
-    ac(talep ? `/tickets/${talep[1]}` : kisi ? `/users/${kisi[1]}/edit` : yeni.href);
+    ac(adres);
   };
   addEventListener('hashchange', adrestenAc);
   adrestenAc();

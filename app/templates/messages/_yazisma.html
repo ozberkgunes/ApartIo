@@ -1,0 +1,28 @@
+{# Mesajlaşma penceresinin içeriği (tam sayfa değil, bkz. static/pencere.js) #}
+<div class="modal-header"{% if newly_read %} data-yenile{% endif %}>
+  <div>
+    <h5 class="modal-title" id="pencereBaslik">{{ thread.subject }}</h5>
+    <div class="text-muted small">{{ thread.other_user(user.id).full_name }} ile mesajlaşma</div>
+  </div>
+  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+</div>
+<div class="modal-body" data-sona>
+  {% for m in thread.messages | sort(attribute='id') %}
+    <div class="d-flex {{ 'justify-content-end' if m.sender_id == user.id else 'justify-content-start' }} mb-2">
+      <div class="card {{ 'text-bg-primary' if m.sender_id == user.id else '' }}" style="max-width: 75%">
+        <div class="card-body py-2 px-3">
+          <p class="mb-1" style="white-space: pre-line">{{ m.body }}</p>
+          <div class="small {{ 'text-white-50' if m.sender_id == user.id else 'text-muted' }}">
+            {{ m.sender.full_name }} · {{ m.created_at.strftime('%d.%m.%Y %H:%M') }}
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+<form method="post" action="/messages/{{ thread.id }}/reply" class="modal-footer">
+  <div class="input-group m-0">
+    <textarea class="form-control" name="body" rows="2" placeholder="Yanıt yazın..." aria-label="Yanıt" required></textarea>
+    <button type="submit" class="btn btn-primary">Gönder</button>
+  </div>
+</form>

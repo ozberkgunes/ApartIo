@@ -1,4 +1,4 @@
-"""Pencere olarak açılan ekranlar: talep detayı, kullanıcı ekleme ve düzenleme, yeni mesaj."""
+"""Pencere olarak açılan ekranlar: talep detayı, kullanıcı ekleme ve düzenleme, mesajlaşma."""
 import pytest
 from sqlalchemy import select
 
@@ -85,7 +85,24 @@ def test_new_message_window(client, db_session, seed_data):
     assert client.get("/messages/new", follow_redirects=False).headers["location"] == "/messages#yeni"
     r = client.post("/messages/new", data={"recipient_id": admin.id, "subject": "Demo konu", "body": "merhaba"}, headers=WINDOW)
     thread = db_session.scalar(select(models.MessageThread))
-    assert r.url.path == f"/messages/{thread.id}" and "x-pencere" not in r.headers and "merhaba" in r.text
+    url = f"/messages/{thread.id}"
+    assert r.url.path == url and r.headers["x-pencere"] == "1" and "merhaba" in r.text and "<html" not in r.text
+
+    login(client, "admin@test")
+    assert f'href="{url}" data-pencere' in client.get("/messages").text
+    assert client.get(url, follow_redirects=False).headers["location"] == f"/messages#mesaj-{thread.id}"
+    db_session.expire_all()
+    thread.messages[0].read_at = None
+    db_session.commit()
+    assert "data-yenile" in client.get(url, headers=WINDOW).text  # okununca arkadaki liste yenilenir
+    assert "data-yenile" not in client.get(url, headers=WINDOW).text
+    r = client.post(f"{url}/reply", data={"body": "buyurun"}, headers=WINDOW, follow_redirects=False)
+    assert r.headers["location"] == url
+    db_session.expire_all()  # testte bütün istekler aynı oturumu kullanır
+    r = client.get(url, headers=WINDOW)
+    assert "buyurun" in r.text and f'action="{url}/reply"' in r.text
+    login(client, "manager@test")
+    assert client.get(url, headers=WINDOW).status_code == 403
 
 
 def test_expired_session_goes_to_login(client, seed_data, ticket):
