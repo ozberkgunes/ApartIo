@@ -49,7 +49,7 @@
           </select>
         </div>
         <div class="mb-3" data-sekil="fixed">
-          <input type="text" class="form-control" name="amount" placeholder="750" aria-label="Tutar (₺)" required>
+          <input type="text" inputmode="decimal" class="form-control" name="amount" placeholder="750" aria-label="Tutar (₺)" required>
         </div>
         <div class="mb-3" data-sekil="by_type">
           <p class="text-muted small mb-2">Her tip için kayıtlı tutar kullanılır.{% if user.role == 'site_manager' %} <a href="/unit-types">Tutarları düzenle</a>{% endif %}</p>

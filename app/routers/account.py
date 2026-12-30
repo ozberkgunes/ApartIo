@@ -2,15 +2,16 @@
 
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, Form, Request
-from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import RedirectResponse, Response
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import config, models
 from ..auth import (
-    AuthRedirect,
     get_current_user,
+    optional_user,
     password_error,
     set_password,
     set_session_cookie,
@@ -18,7 +19,7 @@ from ..auth import (
     verify_password,
 )
 from ..database import get_db
-from ..services import login_guard
+from ..services import login_guard, push
 from ..services import notify as notify_service
 from ..services.people import can_manage_user, site_ids_of
 from ..templating import templates
@@ -29,8 +30,45 @@ FORGOT_REPEAT = timedelta(hours=1)  # aynı kişi için yöneticiye saatte en ç
 
 
 @router.get("/hesabim")
-def my_account(request: Request, user: models.User = Depends(get_current_user)):
-    return templates.TemplateResponse(request, "hesabim.html", {"user": user})
+def my_account(request: Request, user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    device = push.current_device(db, request)
+    return templates.TemplateResponse(request, "hesabim.html", {
+        "user": user,
+        "push_key": push.public_key(config.PUSH_KEY) if config.PUSH_KEY else None,
+        "push_kinds": push.KINDS,
+        "push_on": device.kinds.split(",") if device and device.user_id == user.id else [],
+    })
+
+
+class PushSubscription(BaseModel):
+    endpoint: str
+    p256dh: str
+    auth: str
+    kinds: list[str]
+
+
+@router.post("/push")
+def push_on(
+    body: PushSubscription, request: Request,
+    user: models.User = Depends(get_current_user), db: Session = Depends(get_db),
+):
+    kinds = [k for k in push.KINDS if k in body.kinds]
+    if not config.PUSH_KEY or not kinds or not push.valid_subscription(body.endpoint, body.p256dh, body.auth):
+        raise HTTPException(400, "Bildirim kaydı geçersiz")
+    response = Response(status_code=204)
+    response.set_cookie(
+        push.COOKIE, push.save_device(db, user, body.endpoint, body.p256dh, body.auth, kinds),
+        max_age=push.COOKIE_MAX_AGE, httponly=True, samesite="lax", secure=request.url.scheme == "https",
+    )
+    return response
+
+
+@router.post("/push/off")
+def push_off(request: Request, user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    push.forget_device(db, request)
+    response = Response(status_code=204)
+    response.delete_cookie(push.COOKIE)
+    return response
 
 
 @router.post("/hesabim/parola")
@@ -106,13 +144,6 @@ def forgot_password(request: Request, email: str = Form(""), db: Session = Depen
     return templates.TemplateResponse(request, "parolami_unuttum.html", {"sent": True, "error": None})
 
 
-def _optional_user(request: Request, db: Session = Depends(get_db)) -> models.User | None:
-    try:
-        return get_current_user(request, db)
-    except AuthRedirect:
-        return None
-
-
 def _legal_page(request: Request, template: str, user: models.User | None):
     controller = config.DATA_CONTROLLER
     return templates.TemplateResponse(
@@ -121,10 +152,10 @@ def _legal_page(request: Request, template: str, user: models.User | None):
 
 
 @router.get("/kvkk")
-def kvkk(request: Request, user: models.User | None = Depends(_optional_user)):
+def kvkk(request: Request, user: models.User | None = Depends(optional_user)):
     return _legal_page(request, "yasal/kvkk.html", user)
 
 
 @router.get("/gizlilik")
-def privacy(request: Request, user: models.User | None = Depends(_optional_user)):
+def privacy(request: Request, user: models.User | None = Depends(optional_user)):
     return _legal_page(request, "yasal/gizlilik.html", user)

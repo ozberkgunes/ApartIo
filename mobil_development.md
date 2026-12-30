@@ -1,6 +1,6 @@
 # ApartIo Mobil Planı
 
-Durum: **plan aşamasında, kod yazılmadı.** İşler bittikçe kutular işaretlenir.
+Durum: **Aşama 1 yazıldı, gerçek telefonda denenmedi.** İşler bittikçe kutular işaretlenir.
 
 ## Önerilen yol
 
@@ -28,7 +28,6 @@ işleri yapar; kurulum sihirbazı, toplu borçlandırma, Hızlı Giriş ve rapor
 - Oturum yalnız çerezle çalışır, 7 günde biter. Parola değişince hepsi birden düşer, tek bir cihaz seçilip kapatılamaz.
 - Listeler sayfalanmıyor, bütün kayıtlar birden gelir.
 - İş kurallarının bir kısmı (tahsilat, borç, talep, mesaj) `app/routers/` içinde, formlarla iç içe.
-- Talebe fotoğraf eklenemiyor.
 
 ## Aşama 0: Ön koşullar
 
@@ -48,24 +47,27 @@ Mağaza uygulamasından önce bitmeli. PWA görünümü (Aşama 1'in ilk kısmı
 ## Aşama 1: PWA
 
 **Görünüm ve kurulum**
-- [ ] `manifest.webmanifest`: ad, renkler, tam ekran açılış
-- [ ] Uygulama ikonları (192, 512, maskelenebilir, Apple için 180) ve favicon
-- [ ] Telefonda alt menü. Sakin: Ana Sayfa, Borçlarım, Taleplerim, Mesajlar, Diğer
-- [ ] Geniş tabloların telefonda kart görünümü: önce borçlar, talepler, tahsilatlar
-- [ ] Çentikli ekran boşlukları, en az 44 px dokunma alanı, tutar kutularında sayı klavyesi
-- [ ] Android'de "Uygulamayı kur" düğmesi, iPhone'da kısa "Ana Ekrana Ekle" anlatımı
+- [x] `static/manifest.json`: ad, renkler, tam ekran açılış
+- [x] Uygulama ikonları (192 ve 512; Apple, maskelenebilir ve sekme simgesi de bunları kullanır)
+- [x] Telefonda alt menü. Sakin: Ana Sayfa, Borçlarım, Taleplerim, Mesajlar, Diğer
+- [x] Geniş tabloların telefonda kart görünümü: bütün listeler (`base.html` içindeki kısa betik + `custom.css`)
+- [x] Çentikli ekran boşlukları, tutar kutularında sayı klavyesi, alt menüde geniş dokunma alanı
+- [ ] Kart düğmeleri (yaklaşık 40 px) ve süzgeç düğmeleri (yaklaşık 31 px) 44 px altında; telefonda denenince bakılacak
+- [x] Android'de "Uygulamayı kur" düğmesi, iPhone'da kısa "Ana Ekrana Ekle" anlatımı
 
 **Çevrimdışı**
-- [ ] Service worker: yalnız CSS, JS ve ikonlar saklanır
-- [ ] "İnternet yok" sayfası
-- [ ] Borç ve kişi bilgisi içeren sayfalar cihazda **saklanmaz** (ortak telefon, KVKK)
+- [x] Service worker (`static/sw.js`) hiçbir şey saklamaz; CSS, JS ve ikonları tarayıcının kendi önbelleği tutar
+- [x] "İnternet yok" sayfası
+- [x] Borç ve kişi bilgisi içeren sayfalar cihazda **saklanmaz** (ortak telefon, KVKK)
 
-**Anlık bildirim** (kendi sunucumuz gerekir)
-- [ ] `push_devices` tablosu: kullanıcı, tür (web/ios/android), adres, son görülme
-- [ ] `notify()` kayıttan sonra cihazlara da gönderir. Gönderim arka planda yapılır, hata işlemi bozmaz
-- [ ] Geçersiz cihazlar silinir, çıkışta cihaz kaydı kaldırılır
-- [ ] Bildirim ayarları: borç, talep, mesaj, duyuru ayrı ayrı açılıp kapanır
-- [ ] Kilit ekranında tutar ve kişi adı yazmaz: "Yeni borcunuz var" yeterli
+**Anlık bildirim** (`services/push.py`; `APARTIO_PUSH_KEY` ve HTTPS gerekir)
+- [x] `push_devices` tablosu: kullanıcı, adres, şifreleme anahtarları, seçilen konular. Mağaza uygulaması olursa tür eklenir
+- [x] `notify()` kayıttan sonra cihazlara da gönderir. Gönderim arka planda yapılır, hata işlemi bozmaz
+- [x] Geçersiz cihazlar silinir, çıkışta cihaz kaydı kaldırılır
+- [x] Bildirim ayarları: borç, talep, mesaj, duyuru ayrı ayrı açılıp kapanır
+- [x] Kilit ekranında tutar ve kişi adı yazmaz: "Borçlarınızla ilgili yeni bildiriminiz var"
+
+- [ ] Gerçek iPhone ve Android'de deneme (kendi sunucu ve HTTPS kurulunca)
 
 **Bitti sayılır:** iPhone ve Android'de ana ekrandan açılıyor, bildirim geliyor ve doğru sayfayı açıyor.
 
@@ -102,7 +104,7 @@ Mağaza uygulamasından önce bitmeli. PWA görünümü (Aşama 1'in ilk kısmı
 | Yönetici | `POST /debts/{id}/payments`, `POST /tickets/{id}/status`, `POST /announcements`, `GET` ve `POST /tasks` | yönetici |
 
 - [ ] Tahsilat ve talep gönderiminde tekrar koruması: bağlantı kopup istek yinelenirse iki kayıt oluşmaz
-- [ ] Talebe fotoğraf (tablo, boyut ve tür kontrolü, konum bilgisinin silinmesi)
+- [ ] Talebe fotoğraf: web'deki `services/photos.py` kullanılır
 - [ ] Her uç için yetki testi: başka dairenin borcu, talebi, belgesi açılamaz
 
 **Bitti sayılır:** sakin ekranlarının tamamı API ile beslenebiliyor, yetki testleri ve mevcut testler geçiyor.

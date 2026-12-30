@@ -5,8 +5,10 @@
   var tumu = pencere.querySelector("[data-tumu]");
 
   function rozetYaz(n) {
-    rozet.textContent = n > 99 ? "99+" : n;
-    rozet.classList.toggle("d-none", !n);
+    [rozet, document.querySelector("[data-rozet]")].forEach(function (r) { // zil ve telefondaki "Diğer"
+      r.textContent = n > 99 ? "99+" : n;
+      r.classList.toggle("d-none", !n);
+    });
   }
   function durum(yazi) {
     liste.innerHTML = '<p class="text-muted text-center m-0 p-4" role="status"></p>';

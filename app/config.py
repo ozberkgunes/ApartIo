@@ -45,6 +45,9 @@ DATA_CONTROLLER = {
     "sunucu": os.environ.get("APARTIO_KVKK_SUNUCU", "").strip(),
 }
 
+# Telefona anlık bildirim anahtarı; boşsa özellik kapalıdır (app/services/push.py)
+PUSH_KEY = os.environ.get("APARTIO_PUSH_KEY", "").strip()
+
 UPLOAD_DIR = BASE_DIR / "uploads"
 MAX_UPLOAD_SIZE = 10 * 1024 * 1024  # 10 MB
 

@@ -31,6 +31,7 @@ yükleyin:
 - `app/` (tüm alt klasörleriyle)
 - `requirements.txt`
 - `create_admin.py`
+- `migrations/` ve `alembic.ini`
 - `deploy/`
 
 > Yüklemeyin: `.venv/`, `apartio.db`, `uploads/`, `__pycache__/` —
@@ -61,6 +62,21 @@ python3 -c "import secrets; print(secrets.token_hex(32))"
 ```
 APARTIO_SECRET_KEY=YUKARIDA_URETILEN_DEGER
 DATABASE_URL=postgresql+psycopg://apartio:BURAYA_GUCLU_SIFRE@127.0.0.1/apartio
+APARTIO_KVKK_UNVAN="..."
+APARTIO_KVKK_ADRES="..."
+APARTIO_KVKK_EPOSTA=...
+APARTIO_KVKK_SUNUCU="..."
+APARTIO_PUSH_KEY=
+```
+
+Boşluk içeren değerler tırnak içinde yazılır, yoksa `update.sh` dosyayı okuyamaz. Ayarların açıklaması
+`.env.example` içindedir. Render'daki `APARTIO_SECRET_KEY` burada kullanılmaz, yenisi üretilir.
+
+Telefona anlık bildirim için `APARTIO_PUSH_KEY` değerini üretip dosyaya yazın (HTTPS kurulunca çalışır, bkz. 12):
+
+```bash
+cd /projects/ApartIo && set -a && source .env.prod && set +a
+.venv/bin/python -m app.services.push
 ```
 
 ```bash
@@ -270,21 +286,29 @@ systemctl list-timers | grep certbot  # otomatik yenileme zamanlayıcısı
 certbot renew --dry-run               # yenileme provası
 ```
 
+5. Telefonda deneyin: `https://apartio.ornek.com` adresini açın, giriş yapın, Diğer → adınıza dokunun.
+   "Telefonunuzda" kutusundan uygulamayı kurup bildirimleri açın. Sonra başka bir hesaptan mesaj gönderin.
+   Bildirim gelmezse `journalctl -u apartio | grep Bildirim` nedenini gösterir. Sunucunun dışarıya 443 çıkışı açık olmalıdır.
+
+> Alan adı sonradan değişirse telefonlardaki kurulum ve bildirim izinleri eski adreste kalır, herkes yeniden kurar.
+> Bu yüzden sakinlere duyurmadan önce kalıcı adrese karar verin.
+
 Sertifika 90 günlüktür; `certbot.timer` otomatik yeniler, elle işlem gerekmez.
 
 > Not: ufw'de 443 zaten açık (adım 10). VPS sağlayıcının panel güvenlik
 > duvarı varsa orada da TCP 443'e izin verilmeli — 80'de yaşanan zaman
 > aşımı sorununun aynısı 443'te de olur.
 
-## 13. Günlük veritabanı yedeği (cron)
+## 13. Günlük yedek (cron)
 
-Sunucuda bir kez çalıştırın — her gece 03:30'da `pg_dump` alır, 14 günden
-eski yedekleri siler:
+Sunucuda bir kez çalıştırın — her gece 03:30'da veritabanını, 03:40'ta yüklenen belge ve
+fotoğrafları (`uploads/`) yedekler, 14 günden eski yedekleri siler:
 
 ```bash
 mkdir -p /root/backups/apartio
 cat > /etc/cron.d/apartio-backup << 'EOF'
 30 3 * * * root sudo -u postgres pg_dump -Fc apartio > /root/backups/apartio/apartio-$(date +\%F).dump && find /root/backups/apartio -name '*.dump' -mtime +14 -delete
+40 3 * * * root tar -czf /root/backups/apartio/uploads-$(date +\%F).tar.gz -C /projects/ApartIo uploads && find /root/backups/apartio -name 'uploads-*.tar.gz' -mtime +14 -delete
 EOF
 chmod 644 /etc/cron.d/apartio-backup
 ```
@@ -300,6 +324,7 @@ Geri yükleme (gerektiğinde):
 
 ```bash
 sudo -u postgres pg_restore -d apartio --clean --if-exists /root/backups/apartio/apartio-YYYY-MM-DD.dump
+tar -xzf /root/backups/apartio/uploads-YYYY-MM-DD.tar.gz -C /projects/ApartIo
 systemctl restart apartio
 ```
 

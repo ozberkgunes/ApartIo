@@ -2,8 +2,9 @@
 <html lang="tr" data-bs-theme="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}Apartio{% endblock %}</title>
+  {% include "_uygulama.html" %}
   <script src="/static/tema.js"></script>
   <link href="/static/vendor/bootstrap-5.3.3.min.css" rel="stylesheet">
   <link href="/static/vendor/datatables-2.0.8.bootstrap5.min.css" rel="stylesheet">
@@ -88,6 +89,20 @@
     </div>
   </div>
 </nav>
+{# Telefonda alt menü; "Diğer" yukarıdaki menünün aynısını açar #}
+<nav class="alt-menu d-print-none" aria-label="Alt menü">
+  {% for adres, ad, cizgi in [
+    ('/', 'Ana Sayfa', 'M4 11l8-7 8 7v9h-5v-6H9v6H4z'),
+    ('/debts', 'Borçlarım' if user.role == 'resident' else 'Borçlar', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'),
+    ('/tickets', 'Taleplerim' if user.role == 'resident' else 'Talepler', 'M15 6a4 4 0 0 0-5 5l-6 6 3 3 6-6a4 4 0 0 0 5-5l-3 2-2-2z'),
+    ('/messages', 'Mesajlar', 'M4 5h16v11H10l-4 4v-4H4z'),
+  ] %}
+  <a href="{{ adres }}" class="{{ aktif([adres]) }}"{% if yol == adres %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ cizgi }}"/></svg>{{ ad }}</a>
+  {% endfor %}
+  <button type="button" data-bs-toggle="collapse" data-bs-target="#navMain" aria-controls="navMain" aria-expanded="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Diğer<span class="badge d-none" data-rozet></span>
+  </button>
+</nav>
 <dialog id="bildirimler" class="bildirimler" aria-labelledby="bildirimBaslik">
   <div class="bildirim-ust">
     <h5 id="bildirimBaslik">Bildirimler</h5>
@@ -117,6 +132,21 @@
 <script src="/static/vendor/datatables-2.0.8.min.js"></script>
 <script src="/static/vendor/datatables-2.0.8.bootstrap5.min.js"></script>
 <script>
+  // Telefonda tablo satırları kart olur (custom.css): sütun adı hücreye yazılır
+  document.querySelectorAll("main .table:not(.hizli-tablo, .yigin)").forEach(function (t) {
+    if (!t.tHead) return;
+    var adlar = Array.from(t.tHead.rows[0].cells, function (h) { return h.textContent.replace(/[▲▼]/g, "").trim(); });
+    t.classList.add("kart-tablo");
+    t.querySelectorAll("tbody tr, tfoot tr").forEach(function (s) {
+      if (s.cells.length < 2) return; // "kayıt yok" satırı
+      var i = 0;
+      Array.from(s.cells).forEach(function (h) {
+        if (adlar[i]) h.dataset.baslik = adlar[i];
+        i += h.colSpan;
+        if (!h.children.length && /^—?$/.test(h.textContent.trim())) h.classList.add("bos");
+      });
+    });
+  });
   document.querySelectorAll("table.data-table").forEach(function (t) {
     new DataTable(t, {
       pageLength: 25,

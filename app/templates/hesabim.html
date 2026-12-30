@@ -3,6 +3,28 @@
 {% block content %}
 <h4 class="mb-3">Hesabım</h4>
 <div class="row g-3">
+  <div class="col-12 d-md-none" id="telefon">
+    <div class="card"><div class="card-body p-4">
+      <h5 class="card-title mb-3">Telefonunuzda</h5>
+      <div class="mb-3" data-kurulum hidden>
+        <button type="button" class="btn btn-primary" data-kur hidden>Uygulamayı kur</button>
+        <p class="mb-0" data-iphone hidden>Ana ekrana eklemek için Safari’de Paylaş düğmesine, sonra “Ana Ekrana Ekle”ye basın.</p>
+        <p class="mb-0" data-diger hidden>Ana ekrana eklemek için tarayıcınızın menüsünden “Ana ekrana ekle”yi seçin.</p>
+      </div>
+      {% if push_key %}
+      <form data-anahtar="{{ push_key }}" hidden>
+        <p class="mb-2">Hangi konularda bildirim gelsin?</p>
+        {% for kod, (ad, _) in push_kinds.items() %}
+        <label class="form-check form-switch d-flex align-items-center gap-2 py-2 mb-0">
+          <input class="form-check-input mt-0" type="checkbox" role="switch" value="{{ kod }}" {{ 'checked' if kod in push_on }}>{{ ad }}
+        </label>
+        {% endfor %}
+        <p class="form-text mb-0">Kilit ekranında tutar ve kişi adı yazmaz.</p>
+      </form>
+      {% endif %}
+      <p class="mt-2 mb-0" data-durum role="status"></p>
+    </div></div>
+  </div>
   <div class="col-lg-6">
     <div class="card h-100"><div class="card-body p-4">
       <h5 class="card-title mb-3">Bilgilerim</h5>
@@ -40,3 +62,4 @@
   </div>
 </div>
 {% endblock %}
+{% block scripts %}<script src="/static/telefon.js"></script>{% endblock %}

@@ -55,6 +55,11 @@ Ayrıntılı eski notlar `apartio.md` içindedir; çelişki olursa bu dosya geç
 - [x] Talebe en çok 2 fotoğraf (`services/photos.py`, `static/talep-foto.js`): tarayıcıda ve sunucuda küçültülür, WebP olarak `uploads/` içinde durur, konum bilgisi silinir
 - [x] Pencereler (`_pencere.html`, `static/pencere.js`, `templating.window_response`): talep detayı, kullanıcı ekleme ve düzenleme, yeni mesaj ve mesajlaşma sayfa değil pencere.
       Adres doğrudan açılırsa (bildirim gibi) liste sayfası gelir, pencere orada açılır
+- [x] Telefon görünümü (768 px altı, masaüstü değişmez): alt menü ve kart görünümlü tablolar. Tablo şablonuna ek iş gerekmez,
+      sütun adları `<thead>`'den okunur (`base.html`, `custom.css` sonu)
+- [x] Telefona kurma: `static/manifest.json`, `static/sw.js` ("İnternet yok" sayfası içinde). Sayfalar cihazda saklanmaz
+- [x] Anlık bildirim (`services/push.py`, `/hesabim` "Telefonunuzda" kutusu yalnız telefonda görünür): `notify()` çağıran her yer
+      kendiliğinden gönderir. `APARTIO_PUSH_KEY` boşsa kapalı. Kilit ekranına tutar, ad, başlık yazılmaz
 - [x] Tekrar eden parçalar tek yerde: `_kapsam.html`, `_borc_durumu.html`, `open_totals`
 
 ## Yapılacaklar
@@ -62,8 +67,8 @@ Ayrıntılı eski notlar `apartio.md` içindedir; çelişki olursa bu dosya geç
 - [ ] Git geçmişindeki eski `apartio.db`, Excel ve içe aktarma dosyalarında kalan gerçek isimlerin temizlenmesi.
       Kullanıcı kendisi yapacak, aklında; her seferinde hatırlatma.
 - [ ] KVKK bilgilerini `.env`'e yazmak (`APARTIO_KVKK_...`) ve metinleri hukukçuya okutmak
-- [ ] Kendi sunucuya geçiş: yeni `.env`, yeni `APARTIO_SECRET_KEY`, demo hesaplar ve demo veriler taşınmaz.
+- [ ] Kendi sunucuya geçiş (`deploy/DEPLOY.md`): alan adı, HTTPS, yeni `APARTIO_PUSH_KEY`, yeni `.env`, yeni `APARTIO_SECRET_KEY`, demo hesaplar ve demo veriler taşınmaz.
 - [ ] Gerçek verileri yöneticilerin sıfırdan girmesi
 
 ### Sonrası
-- [ ] Mobil sürüm: adımlar ve verilecek kararlar `mobil_development.md` içinde (önce PWA, sonra mağaza uygulaması)
+- [ ] Mobil sürüm: adımlar ve verilecek kararlar `mobil_development.md` içinde (PWA yazıldı; gerçek telefonda denenecek, sonra mağaza uygulaması gerekli mi bakılacak)

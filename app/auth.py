@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from . import models
 from .config import SECRET_KEY, SESSION_COOKIE, SESSION_MAX_AGE
 from .database import get_db
+from .services import push
 from .services.people import normalize_phone
 
 
@@ -90,6 +91,7 @@ def find_invited_user(db: Session, token: str) -> models.User | None:
 
 
 def set_session_cookie(response, user: models.User, request: Request) -> None:
+    push.follow_session(request, user)
     response.set_cookie(
         SESSION_COOKIE,
         create_session_token(user),
@@ -116,6 +118,13 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> models.
     if user is None or not user.is_active or data.get("v", 0) != user.session_version:
         raise AuthRedirect()
     return user
+
+
+def optional_user(request: Request, db: Session = Depends(get_db)) -> models.User | None:
+    try:
+        return get_current_user(request, db)
+    except AuthRedirect:
+        return None
 
 
 def require_role(*roles: str):

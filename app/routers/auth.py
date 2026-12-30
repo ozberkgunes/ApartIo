@@ -3,10 +3,10 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from .. import models
-from ..auth import set_session_cookie, users_by_identifier, verify_password
+from ..auth import optional_user, set_session_cookie, users_by_identifier, verify_password
 from ..config import SESSION_COOKIE
 from ..database import get_db
-from ..services import login_guard
+from ..services import login_guard, push
 from ..templating import templates
 
 router = APIRouter()
@@ -49,7 +49,10 @@ def login(
 
 
 @router.get("/logout")
-def logout():
+def logout(request: Request, user: models.User | None = Depends(optional_user), db: Session = Depends(get_db)):
+    if user:
+        push.forget_device(db, request)
     response = RedirectResponse("/login", status_code=303)
     response.delete_cookie(SESSION_COOKIE)
+    response.delete_cookie(push.COOKIE)
     return response
